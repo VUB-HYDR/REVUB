@@ -17,6 +17,8 @@ import numpy as np
 import pandas as pd
 import numbers as nb
 import warnings
+import time
+time_start = time.time()
 
 
 # %% REVUB.1) Preallocate variables for REVUB simulation
@@ -259,6 +261,7 @@ temp_maxed_out_BAL_monthly = np.zeros(shape = (months_yr,len(simulation_years),H
 temp_maxed_out_STOR = np.full([int(np.max(positions)), len(simulation_years), HPP_number], np.nan)
 temp_maxed_out_STOR_monthly = np.zeros(shape = (months_yr,len(simulation_years),HPP_number))  
 
+
 ##### POWER GENERATION PARAMETERS: SOLAR & WIND #####
 
 
@@ -369,6 +372,105 @@ mask_operation = np.full([int(np.max(positions)), len(simulation_years), HPP_num
 # [preallocate] optimisation parameters
 f_opt_BAL = np.full(HPP_number,np.nan)
 f_opt_STOR = np.full(HPP_number,np.nan)
+
+
+##### FUNCTIONS #####
+
+
+# [function] to calculate flowrate-dependent efficiency
+def turbine_efficiency(Q, flowrate_curve, eta_curve, Nturb, Qmax, minload):
+    
+    # [remove] NaNs from loaded curve
+    flowrate_curve = flowrate_curve[~np.isnan(flowrate_curve)]
+    eta_curve = eta_curve[~np.isnan(eta_curve)]
+    
+    # [check] if efficiency curve not specified, default to unity
+    if len(eta_curve) == 0 or len(flowrate_curve) == 0:
+        eta_inst = 1
+    
+    else:
+        
+        # [check] if input is not nan
+        if np.isnan(Q):
+            eta_inst = 0
+        
+        # [calculate] optimal distribution of flow over turbines to maximise efficient operation
+        if ~np.isnan(Q):
+                
+            # [determine] highest turbine flowrate that achieves maximum efficiency (BEP = best efficiency point)
+            flowrate_bep = flowrate_curve[np.where(eta_curve == np.max(eta_curve))[0][-1]]
+            
+            # [determine] corresponding efficiency
+            eta_bep = eta_curve[np.where(eta_curve == np.max(eta_curve))[0][-1]]
+            
+            # [convert] BEP flowrate to equivalent total flow (m^3/s), i.e. the flow allowing all turbines to run at BEP
+            Q_tot_bep = flowrate_bep*Qmax
+            
+            # [calculate] corresponding optimal flow rate per turbine
+            Q_turb_bep = Q_tot_bep / Nturb
+            
+            # [calculate] relative flowrate across active turbines, assuming maximum number is to be run at BEP
+            fr_turb_act = Q/Q_turb_bep
+            
+            # [check] if overall flow rate larger than overall turbine capacity
+            if fr_turb_act >= Nturb:
+                
+                # [distribute] the "excess" (beyond BEP) flow rate equally across turbines
+                fr_dist = fr_turb_act/Nturb - 1
+                
+                # [calculate] the resulting flow rate applied to all turbines
+                fr_turb_all = flowrate_bep + fr_dist
+                
+                # [find] efficiency of all turbines at redistributed flow rate
+                eta_inst = np.mean(eta_curve[np.where(abs(fr_turb_all - flowrate_curve) == np.min(abs(fr_turb_all - flowrate_curve)))[0]])
+            
+            
+            # [check] if overall flow rate lower than overall turbine capacity
+            if fr_turb_act < Nturb and fr_turb_act > 0:
+                    
+                # [determine] corresponding number of turbines running
+                N_turb_act = np.ceil(fr_turb_act)
+                
+                # [determine] corresponding number of turbines running at BEP
+                N_turb_bep = np.floor(fr_turb_act)
+                
+                # [determine] corresponding "rest" turbine flowrate of the final turbine not running at BEP
+                fr_turb_rest = fr_turb_act - N_turb_bep
+                
+                # [check] that the "rest" flowrate is higher than the minimum turbine flowrate
+                while fr_turb_rest < minload:
+                        
+                    # [check] if there is still space for redistribution of turbine load
+                    if N_turb_bep - 1 >= 0:
+                            
+                        # [withdraw] one turbine from those running at BEP
+                        N_turb_bep = N_turb_bep - 1
+                        
+                        # [calculate] the new remaining flow rate divided by the number of "rest" turbines
+                        fr_turb_rest = (fr_turb_act - N_turb_bep)/(N_turb_act - N_turb_bep)
+                    
+                    # [check] if there is no space for redistribution of turbine load
+                    if N_turb_bep - 1 < 0:
+                        
+                        break
+                
+                # [find] efficiency of "rest" turbines at redistributed flow rate
+                eta_rest = np.mean(eta_curve[np.where(abs(fr_turb_rest - flowrate_curve) == np.min(abs(fr_turb_rest - flowrate_curve)))[0]])
+                
+                # [calculate] weighted average efficiency of turbines running at BEP and "rest" turbines, based on input efficiency curve
+                eta_inst = (N_turb_bep*eta_bep + (N_turb_act - N_turb_bep)*eta_rest)/N_turb_act
+            
+            # [check] whether no turbines are active
+            if fr_turb_act == 0:
+                
+                # [declare] efficiency to be unity in case of no-flow to avoid zero division
+                eta_inst = 1
+        
+    return eta_inst
+
+
+# [write] vectorised version of the efficiency function
+turbine_efficiency_vectorised = np.vectorize(turbine_efficiency, excluded = [1, 2, 3, 4, 5])
 
 
 # %% REVUB.2) Classify HPPs
@@ -506,6 +608,7 @@ for HPP in range(HPP_number):
 
 # This section carries out the actual REVUB optimisation.
 
+
 # [loop] carry out CONV, BAL and (optionally) STOR simulation for every HPP
 for HPP in range(HPP_number):
     
@@ -515,6 +618,7 @@ for HPP in range(HPP_number):
         break
     
     # [display] HPP for which simulation is being performed
+    print('')
     print('HPP', HPP + 1, '/', HPP_number_run, ':', HPP_name[HPP])
     print('> Simulating for period', year_operation_start[HPP], '-', year_operation_end[HPP])
     if HPP_category[HPP] != 'RoR': 
@@ -540,9 +644,16 @@ for HPP in range(HPP_number):
     # [run] simplified solution for run-of-river plants
     if HPP_category[HPP] == 'RoR':
         print('> Simulating', HPP_name[HPP], 'as run-of-river plant')
+        
+        # [write] outflow
         Q_CONV_out_hourly[:, year_operation_start[HPP] - year_start : year_operation_end[HPP] - year_start + 1,HPP] = Q_in_nat_hourly[:, year_operation_start[HPP] - year_start : year_operation_end[HPP] - year_start + 1,HPP]
-        P_CONV_hydro_RoR_hourly[:, year_operation_start[HPP] - year_start : year_operation_end[HPP] - year_start  + 1,HPP] = np.minimum(np.minimum(Q_in_nat_hourly[:, year_operation_start[HPP] - year_start : year_operation_end[HPP] - year_start + 1,HPP], Q_max_turb[HPP])*eta_turb[HPP]*rho*g*h_max[HPP]/10**6, P_r_turb[HPP])
-        P_BAL_hydro_RoR_hourly[:, year_operation_start[HPP] - year_start : year_operation_end[HPP] - year_start + 1,HPP] = np.minimum(np.minimum(Q_in_nat_hourly[:, year_operation_start[HPP] - year_start : year_operation_end[HPP] - year_start + 1,HPP], Q_max_turb[HPP])*eta_turb[HPP]*rho*g*h_max[HPP]/10**6, P_r_turb[HPP])
+        
+        # [calculate] flow-dependent efficiency
+        efficiency_RoR_hourly = turbine_efficiency_vectorised(np.minimum(Q_in_nat_hourly[:, year_operation_start[HPP] - year_start : year_operation_end[HPP] - year_start + 1,HPP], Q_max_turb[HPP]), calibrate_flowrate[:,HPP], calibrate_efficiency[:,HPP], no_turbines[HPP], Q_max_turb[HPP], min_load_turbine[HPP])
+        
+        # [write] all power output parameters
+        P_CONV_hydro_RoR_hourly[:, year_operation_start[HPP] - year_start : year_operation_end[HPP] - year_start  + 1,HPP] = np.minimum(np.minimum(Q_in_nat_hourly[:, year_operation_start[HPP] - year_start : year_operation_end[HPP] - year_start + 1,HPP], Q_max_turb[HPP])*eta_turb[HPP]*efficiency_RoR_hourly*rho*g*h_max[HPP]/10**6, P_r_turb[HPP])
+        P_BAL_hydro_RoR_hourly[:, year_operation_start[HPP] - year_start : year_operation_end[HPP] - year_start + 1,HPP] = np.minimum(np.minimum(Q_in_nat_hourly[:, year_operation_start[HPP] - year_start : year_operation_end[HPP] - year_start + 1,HPP], Q_max_turb[HPP])*eta_turb[HPP]*efficiency_RoR_hourly*rho*g*h_max[HPP]/10**6, P_r_turb[HPP])
         P_CONV_hydro_stable_hourly[:, year_operation_start[HPP] - year_start : year_operation_end[HPP] - year_start + 1,HPP] = 0
         P_BAL_hydro_stable_hourly[:, year_operation_start[HPP] - year_start : year_operation_end[HPP] - year_start + 1,HPP] = 0
         P_BAL_hydro_flexible_hourly[:, year_operation_start[HPP] - year_start : year_operation_end[HPP] - year_start + 1,HPP] = 0
@@ -657,12 +768,15 @@ for HPP in range(HPP_number):
             # [calculate] total net outflow in m^3/s (eq. S2)
             Q_CONV_out_hourly[n,y,HPP] = Q_CONV_stable_hourly[n,y,HPP] + Q_CONV_spill_hourly[n,y,HPP] + Q_in_RoR_hourly[n,y,HPP]
             
+            # [calculate] total turbined outflow for efficiency estimation
+            Qtot = Q_CONV_stable_hourly[n,y,HPP] + np.min([Q_in_RoR_hourly[n,y,HPP], np.max([0, Q_max_turb[HPP] - Q_CONV_stable_hourly[n,y,HPP]]) ])
+            eta_flow = turbine_efficiency(Qtot, calibrate_flowrate[:,HPP], calibrate_efficiency[:,HPP], no_turbines[HPP], Q_max_turb[HPP], min_load_turbine[HPP])
+            
             # [calculate] hydropower generation in MW (eq. S8)
-            Q_pot_turb_CONV = np.min([Q_CONV_stable_hourly[n,y,HPP], Q_max_turb[HPP]])
-            P_CONV_hydro_stable_hourly[n,y,HPP] = Q_pot_turb_CONV*eta_turb[HPP]*rho*g*h_CONV_hourly[n,y,HPP]/10**6
+            P_CONV_hydro_stable_hourly[n,y,HPP] = np.min([Q_CONV_stable_hourly[n,y,HPP], Q_max_turb[HPP]])*eta_turb[HPP]*eta_flow*rho*g*h_CONV_hourly[n,y,HPP]/10**6
             
             # [calculate] hydropower generation from RoR flow component in MW (eq. S32)
-            P_CONV_hydro_RoR_hourly[n,y,HPP] = np.min([np.min([Q_in_RoR_hourly[n,y,HPP], np.max([0, Q_max_turb[HPP] - Q_CONV_stable_hourly[n,y,HPP]]) ])*eta_turb[HPP]*rho*g*h_CONV_hourly[n,y,HPP]/10**6, P_r_turb[HPP] - P_CONV_hydro_stable_hourly[n,y,HPP]])
+            P_CONV_hydro_RoR_hourly[n,y,HPP] = np.min([np.min([Q_in_RoR_hourly[n,y,HPP], np.max([0, Q_max_turb[HPP] - Q_CONV_stable_hourly[n,y,HPP]]) ])*eta_turb[HPP]*eta_flow*rho*g*h_CONV_hourly[n,y,HPP]/10**6, P_r_turb[HPP] - P_CONV_hydro_stable_hourly[n,y,HPP]])
             
             # [calculate] reservoir volume in m^3 at next time step (eq. S3, S31)
             V_CONV_hourly[n+1,y,HPP] = V_CONV_hourly[n,y,HPP] + (Q_in_frac_hourly[n,y,HPP] - Q_CONV_stable_hourly[n,y,HPP] - Q_CONV_spill_hourly[n,y,HPP] + (precipitation_flux_hourly[n,y,HPP] - evaporation_flux_hourly[n,y,HPP])*A_CONV_hourly[n,y,HPP]/rho)*secs_hr
@@ -794,7 +908,7 @@ for HPP in range(HPP_number):
             Q_stable_ratio = 1 - C_OR_range_BAL[q]
     
             # [display] refinement step in BAL simulation
-            print('C_OR = ', np.round(100*C_OR_range_BAL[q], decimals = 1), '%')
+            print('Reservoir operating reserve = ', np.round(100*C_OR_range_BAL[q], decimals = 1), '%')
             
             # [check] if optimality parameter known from previous simulation, skip optimisation
             if ~np.isnan(f_init_BAL_opt[HPP]) and q == 0:
@@ -952,36 +1066,50 @@ for HPP in range(HPP_number):
                                 
                                 # [check] stable outflow is reduced to zero in case of droughts
                                 Q_BAL_stable_hourly[n,y,HPP] = Q_BAL_stable_hourly[n,y,HPP] * hydro_BAL_curtailment_factor_hourly[n,y,HPP]
-                                                                
-                                # [calculate] stable hydropower generation in MW (eq. S15)
-                                Q_pot_turb_BAL = np.min([Q_BAL_stable_hourly[n,y,HPP], Q_max_turb[HPP]])
-                                P_BAL_hydro_stable_hourly[n,y,HPP] = Q_pot_turb_BAL*eta_turb[HPP]*rho*g*h_BAL_hourly[n,y,HPP]/10**6
                                 
-                                # [calculate] flexible hydropower generation in MW (eq. S16 & S17)
-                                if P_BAL_difference_hourly[n,y,HPP] < 0:
-                                    Q_BAL_pot_turb_flexible[n,y,HPP] = np.max([0, Q_max_turb[HPP] - Q_BAL_stable_hourly[n,y,HPP]]) * hydro_BAL_curtailment_factor_hourly[n,y,HPP]
-                                    # [calculate] if ramping up
-                                    if temp_sgn_turb == 1:
-                                        P_BAL_hydro_flexible_hourly[n,y,HPP] = np.min([Q_BAL_pot_turb_flexible[n,y,HPP]*eta_turb[HPP]*rho*g*h_BAL_hourly[n,y,HPP]/10**6, np.min([np.abs(P_BAL_difference_hourly[n,y,HPP]), P_BAL_ramp_restr_hourly[n,y,HPP]]), P_r_turb[HPP] - P_BAL_hydro_stable_hourly[n,y,HPP] ])
-                                    # [calculate] if ramping down
-                                    elif temp_sgn_turb == -1:
-                                        P_BAL_hydro_flexible_hourly[n,y,HPP] = np.min([Q_BAL_pot_turb_flexible[n,y,HPP]*eta_turb[HPP]*rho*g*h_BAL_hourly[n,y,HPP]/10**6, np.max([np.abs(P_BAL_difference_hourly[n,y,HPP]), P_BAL_ramp_restr_hourly[n,y,HPP]]), P_r_turb[HPP] - P_BAL_hydro_stable_hourly[n,y,HPP] ])
+                                # [initialise] first guess for turbine efficiency
+                                eta_flow = 1
+                                
+                                # [iterate] to make flow-based efficiency explicit
+                                for z in range(Z_max + 1):
+                                                                 
+                                    # [calculate] stable hydropower generation in MW (eq. S15)
+                                    P_BAL_hydro_stable_hourly[n,y,HPP] = np.min([Q_BAL_stable_hourly[n,y,HPP], Q_max_turb[HPP]])*eta_turb[HPP]*eta_flow*rho*g*h_BAL_hourly[n,y,HPP]/10**6
                                     
-                                # [check] flexible hydropower generation is zero when P_d >= 0 (eq. S16)
-                                if P_BAL_difference_hourly[n,y,HPP] >= 0:
-                                    P_BAL_hydro_flexible_hourly[n,y,HPP] = 0
-                              
-                                # [calculate] flexible turbined flow in m^3/s (eq. S18)
-                                if h_BAL_hourly[n,y,HPP] > 0:
-                                    Q_BAL_flexible_hourly[n,y,HPP] = P_BAL_hydro_flexible_hourly[n,y,HPP]/(eta_turb[HPP]*rho*g*h_BAL_hourly[n,y,HPP])*10**6
-                                else:
-                                    # [check] cannot be negative
-                                    h_BAL_hourly[n,y,HPP] = 0
-                                    Q_BAL_flexible_hourly[n,y,HPP] = 0
-                                
-                                # [calculate] hydropower generation from RoR flow component in MW (eq. S32)
-                                P_BAL_hydro_RoR_hourly[n,y,HPP] = np.max([np.min([np.min([Q_in_RoR_hourly[n,y,HPP], np.max([0, Q_max_turb[HPP] - Q_BAL_stable_hourly[n,y,HPP] - Q_BAL_flexible_hourly[n,y,HPP]]) ])*eta_turb[HPP]*rho*g*h_BAL_hourly[n,y,HPP]/10**6, P_r_turb[HPP] - P_BAL_hydro_stable_hourly[n,y,HPP] - P_BAL_hydro_flexible_hourly[n,y,HPP]]), 0])
-                                
+                                    # [calculate] flexible hydropower generation in MW (eq. S16 & S17)
+                                    if P_BAL_difference_hourly[n,y,HPP] < 0:
+                                        Q_BAL_pot_turb_flexible[n,y,HPP] = np.max([0, Q_max_turb[HPP] - Q_BAL_stable_hourly[n,y,HPP]]) * hydro_BAL_curtailment_factor_hourly[n,y,HPP]
+                                        # [calculate] if ramping up
+                                        if temp_sgn_turb == 1:
+                                            P_BAL_hydro_flexible_hourly[n,y,HPP] = np.min([Q_BAL_pot_turb_flexible[n,y,HPP]*eta_turb[HPP]*eta_flow*rho*g*h_BAL_hourly[n,y,HPP]/10**6, np.min([np.abs(P_BAL_difference_hourly[n,y,HPP]), P_BAL_ramp_restr_hourly[n,y,HPP]]), P_r_turb[HPP] - P_BAL_hydro_stable_hourly[n,y,HPP] ])
+                                        # [calculate] if ramping down
+                                        elif temp_sgn_turb == -1:
+                                            P_BAL_hydro_flexible_hourly[n,y,HPP] = np.min([Q_BAL_pot_turb_flexible[n,y,HPP]*eta_turb[HPP]*eta_flow*rho*g*h_BAL_hourly[n,y,HPP]/10**6, np.max([np.abs(P_BAL_difference_hourly[n,y,HPP]), P_BAL_ramp_restr_hourly[n,y,HPP]]), P_r_turb[HPP] - P_BAL_hydro_stable_hourly[n,y,HPP] ])
+                                        
+                                    # [check] flexible hydropower generation is zero when P_d >= 0 (eq. S16)
+                                    if P_BAL_difference_hourly[n,y,HPP] >= 0:
+                                        P_BAL_hydro_flexible_hourly[n,y,HPP] = 0
+                                  
+                                    # [calculate] flexible turbined flow in m^3/s (eq. S18)
+                                    if h_BAL_hourly[n,y,HPP] > 0:
+                                        Q_BAL_flexible_hourly[n,y,HPP] = np.nanmin([Q_BAL_pot_turb_flexible[n,y,HPP], P_BAL_hydro_flexible_hourly[n,y,HPP]/(eta_turb[HPP]*eta_flow*rho*g*h_BAL_hourly[n,y,HPP])*10**6])
+                                    else:
+                                        # [check] cannot be negative
+                                        h_BAL_hourly[n,y,HPP] = 0
+                                        Q_BAL_flexible_hourly[n,y,HPP] = 0
+                                    
+                                    # [calculate] hydropower generation from RoR flow component in MW (eq. S32)
+                                    P_BAL_hydro_RoR_hourly[n,y,HPP] = np.max([np.min([np.min([Q_in_RoR_hourly[n,y,HPP], np.max([0, Q_max_turb[HPP] - Q_BAL_stable_hourly[n,y,HPP] - Q_BAL_flexible_hourly[n,y,HPP]]) ])*eta_turb[HPP]*eta_flow*rho*g*h_BAL_hourly[n,y,HPP]/10**6, P_r_turb[HPP] - P_BAL_hydro_stable_hourly[n,y,HPP] - P_BAL_hydro_flexible_hourly[n,y,HPP]]), 0])
+                                    
+                                    # [set] eta_flow for next loop iteration
+                                    if str(HPP_name_data_efficiency[0]) == 'nan':
+                                        break
+                                    else:
+                                        # [calculate] total turbined outflow for efficiency estimation
+                                        Qtot = Q_BAL_stable_hourly[n,y,HPP] + Q_BAL_flexible_hourly[n,y,HPP] + np.min([Q_in_RoR_hourly[n,y,HPP], np.max([0, Q_max_turb[HPP] - Q_BAL_stable_hourly[n,y,HPP] - Q_BAL_flexible_hourly[n,y,HPP]]) ])
+                                        eta_flow = turbine_efficiency(Qtot, calibrate_flowrate[:,HPP], calibrate_efficiency[:,HPP], no_turbines[HPP], Q_max_turb[HPP], min_load_turbine[HPP])
+                                        
+                                    
                                 # [calculate] spilling component in m^3/s (eq. S19)
                                 if V_BAL_hourly[n,y,HPP]/V_max_cumul[HPP] < f_spill[HPP]:
                                     Q_BAL_spill_hourly[n,y,HPP] = 0
@@ -1095,6 +1223,23 @@ for HPP in range(HPP_number):
                         elif np.nanmin(V_CONV_hourly[:, year_calibration_start[HPP] - year_start : year_calibration_end[HPP] - year_start + 1, HPP]) >= f_stop_cumul[HPP]*V_max_cumul[HPP] and np.nanmin(V_BAL_hourly[:, year_calibration_start[HPP] - year_start : year_calibration_end[HPP] - year_start + 1, HPP]) < f_stop_cumul[HPP]*V_max_cumul[HPP]:
                             psi_BAL[f] = np.nan
                     
+                    # [stop] the iteration at the current detail if nan values have been reached at over-withdrawal settings
+                    if f == 0:
+                        save_minimum_psi_BAL = np.nan
+                    if f > 0:
+                        if psi_BAL[f] - psi_BAL[f-1] > 0:
+                            save_minimum_psi_BAL = psi_BAL[f-1]
+                        if psi_BAL[f] > (1 + tolerance_minimum)*save_minimum_psi_BAL:
+                            print('f_BAL =', np.around(f_demand_BAL[f], int(N_refine_BAL[HPP])), '; obj =', np.around(psi_BAL[f], 3))
+                            print('minimum identified...')
+                            break
+                        if np.isnan(psi_BAL[f]) and ~np.isnan(psi_BAL[f-1]):
+                            print('f_BAL =', np.around(f_demand_BAL[f], int(N_refine_BAL[HPP])), '; entered infeasible domain')
+                            print('minimum identified...')
+                            break
+                    
+                    # [print] objective function
+                    print('f_BAL =', np.around(f_demand_BAL[f], int(N_refine_BAL[HPP])), '; obj =', np.around(psi_BAL[f], 3))
                 
                 # [identify] minimum in psi (eq. S21)
                 if np.sum(np.isnan(psi_BAL)) == len(psi_BAL) and f_demand_BAL[0] == 0:
@@ -1252,35 +1397,48 @@ for HPP in range(HPP_number):
                         # [check] stable outflow is reduced to zero in case of droughts
                         Q_BAL_stable_hourly[n,y,HPP] = Q_BAL_stable_hourly[n,y,HPP] * hydro_BAL_curtailment_factor_hourly[n,y,HPP]
                         
-                        # [calculate] stable hydropower generation in MW (eq. S15)
-                        Q_pot_turb_BAL = np.min([Q_BAL_stable_hourly[n,y,HPP], Q_max_turb[HPP]])
-                        P_BAL_hydro_stable_hourly[n,y,HPP] = Q_pot_turb_BAL*eta_turb[HPP]*rho*g*h_BAL_hourly[n,y,HPP]/10**6
-                                                
-                        # [calculate] flexible hydropower generation in MW (eq. S16 & S17)
-                        if P_BAL_difference_hourly[n,y,HPP] < 0:
-                            Q_BAL_pot_turb_flexible[n,y,HPP] = np.max([0, Q_max_turb[HPP] - Q_BAL_stable_hourly[n,y,HPP]]) * hydro_BAL_curtailment_factor_hourly[n,y,HPP]
-                            # [calculate] if ramping up
-                            if temp_sgn_turb == 1:
-                                P_BAL_hydro_flexible_hourly[n,y,HPP] = np.min([Q_BAL_pot_turb_flexible[n,y,HPP]*eta_turb[HPP]*rho*g*h_BAL_hourly[n,y,HPP]/10**6, np.min([np.abs(P_BAL_difference_hourly[n,y,HPP]), P_BAL_ramp_restr_hourly[n,y,HPP]]), P_r_turb[HPP] - P_BAL_hydro_stable_hourly[n,y,HPP] ])
-                            # [calculate] if ramping down
-                            elif temp_sgn_turb == -1:
-                                P_BAL_hydro_flexible_hourly[n,y,HPP] = np.min([Q_BAL_pot_turb_flexible[n,y,HPP]*eta_turb[HPP]*rho*g*h_BAL_hourly[n,y,HPP]/10**6, np.max([np.abs(P_BAL_difference_hourly[n,y,HPP]), P_BAL_ramp_restr_hourly[n,y,HPP]]), P_r_turb[HPP] - P_BAL_hydro_stable_hourly[n,y,HPP] ])
-                            
-                        # [check] flexible hydropower generation is zero when P_d >= 0 (eq. S16)
-                        if P_BAL_difference_hourly[n,y,HPP] >= 0:
-                            P_BAL_hydro_flexible_hourly[n,y,HPP] = 0
-                            
-
-                        # [calculate] flexible turbined flow in m^3/s (eq. S18)
-                        if h_BAL_hourly[n,y,HPP] > 0:
-                            Q_BAL_flexible_hourly[n,y,HPP] = P_BAL_hydro_flexible_hourly[n,y,HPP]/(eta_turb[HPP]*rho*g*h_BAL_hourly[n,y,HPP])*10**6
-                        else:
-                            # [check] cannot be negative
-                            h_BAL_hourly[n,y,HPP] = 0
-                            Q_BAL_flexible_hourly[n,y,HPP] = 0
+                        # [initialise] first guess for turbine efficiency
+                        eta_flow = 1
                         
-                        # [calculate] hydropower generation from RoR flow component in MW (eq. S32)
-                        P_BAL_hydro_RoR_hourly[n,y,HPP] = np.max([np.min([np.min([Q_in_RoR_hourly[n,y,HPP], np.max([0, Q_max_turb[HPP] - Q_BAL_stable_hourly[n,y,HPP] - Q_BAL_flexible_hourly[n,y,HPP]]) ])*eta_turb[HPP]*rho*g*h_BAL_hourly[n,y,HPP]/10**6, P_r_turb[HPP] - P_BAL_hydro_stable_hourly[n,y,HPP] - P_BAL_hydro_flexible_hourly[n,y,HPP]]), 0])
+                        # [iterate] to make flow-based efficiency explicit
+                        for z in range(Z_max + 1):
+                                                         
+                            # [calculate] stable hydropower generation in MW (eq. S15)
+                            P_BAL_hydro_stable_hourly[n,y,HPP] = np.min([Q_BAL_stable_hourly[n,y,HPP], Q_max_turb[HPP]])*eta_turb[HPP]*eta_flow*rho*g*h_BAL_hourly[n,y,HPP]/10**6
+                            
+                            # [calculate] flexible hydropower generation in MW (eq. S16 & S17)
+                            if P_BAL_difference_hourly[n,y,HPP] < 0:
+                                Q_BAL_pot_turb_flexible[n,y,HPP] = np.max([0, Q_max_turb[HPP] - Q_BAL_stable_hourly[n,y,HPP]]) * hydro_BAL_curtailment_factor_hourly[n,y,HPP]
+                                # [calculate] if ramping up
+                                if temp_sgn_turb == 1:
+                                    P_BAL_hydro_flexible_hourly[n,y,HPP] = np.min([Q_BAL_pot_turb_flexible[n,y,HPP]*eta_turb[HPP]*eta_flow*rho*g*h_BAL_hourly[n,y,HPP]/10**6, np.min([np.abs(P_BAL_difference_hourly[n,y,HPP]), P_BAL_ramp_restr_hourly[n,y,HPP]]), P_r_turb[HPP] - P_BAL_hydro_stable_hourly[n,y,HPP] ])
+                                # [calculate] if ramping down
+                                elif temp_sgn_turb == -1:
+                                    P_BAL_hydro_flexible_hourly[n,y,HPP] = np.min([Q_BAL_pot_turb_flexible[n,y,HPP]*eta_turb[HPP]*eta_flow*rho*g*h_BAL_hourly[n,y,HPP]/10**6, np.max([np.abs(P_BAL_difference_hourly[n,y,HPP]), P_BAL_ramp_restr_hourly[n,y,HPP]]), P_r_turb[HPP] - P_BAL_hydro_stable_hourly[n,y,HPP] ])
+                                
+                            # [check] flexible hydropower generation is zero when P_d >= 0 (eq. S16)
+                            if P_BAL_difference_hourly[n,y,HPP] >= 0:
+                                P_BAL_hydro_flexible_hourly[n,y,HPP] = 0
+                          
+                            # [calculate] flexible turbined flow in m^3/s (eq. S18)
+                            if h_BAL_hourly[n,y,HPP] > 0:
+                                Q_BAL_flexible_hourly[n,y,HPP] = np.nanmin([Q_BAL_pot_turb_flexible[n,y,HPP], P_BAL_hydro_flexible_hourly[n,y,HPP]/(eta_turb[HPP]*eta_flow*rho*g*h_BAL_hourly[n,y,HPP])*10**6])
+                            else:
+                                # [check] cannot be negative
+                                h_BAL_hourly[n,y,HPP] = 0
+                                Q_BAL_flexible_hourly[n,y,HPP] = 0
+                            
+                            # [calculate] hydropower generation from RoR flow component in MW (eq. S32)
+                            P_BAL_hydro_RoR_hourly[n,y,HPP] = np.max([np.min([np.min([Q_in_RoR_hourly[n,y,HPP], np.max([0, Q_max_turb[HPP] - Q_BAL_stable_hourly[n,y,HPP] - Q_BAL_flexible_hourly[n,y,HPP]]) ])*eta_turb[HPP]*eta_flow*rho*g*h_BAL_hourly[n,y,HPP]/10**6, P_r_turb[HPP] - P_BAL_hydro_stable_hourly[n,y,HPP] - P_BAL_hydro_flexible_hourly[n,y,HPP]]), 0])
+                            
+                            # [set] eta_flow for next loop iteration
+                            if str(HPP_name_data_efficiency[0]) == 'nan':
+                                break
+                            else:
+                                # [calculate] total turbined outflow for efficiency estimation
+                                Qtot = Q_BAL_stable_hourly[n,y,HPP] + Q_BAL_flexible_hourly[n,y,HPP] + np.min([Q_in_RoR_hourly[n,y,HPP], np.max([0, Q_max_turb[HPP] - Q_BAL_stable_hourly[n,y,HPP] - Q_BAL_flexible_hourly[n,y,HPP]]) ])
+                                eta_flow = turbine_efficiency(Qtot, calibrate_flowrate[:,HPP], calibrate_efficiency[:,HPP], no_turbines[HPP], Q_max_turb[HPP], min_load_turbine[HPP])
+                                
                         
                         # [calculate] spilling component in m^3/s (eq. S19)
                         if V_BAL_hourly[n,y,HPP]/V_max_cumul[HPP] < f_spill[HPP]:
@@ -1404,7 +1562,7 @@ for HPP in range(HPP_number):
                     
                 # [check] to check convergence of solution towards P_stable
                 convergence_test_BAL[x] = np.nanmean(P_BAL_hydro_stable_hourly[:,:,HPP])
-                
+            
             
             # [arrange] complete time series of water volume, area and levels
             for y in range(len(simulation_years)): 
@@ -1497,7 +1655,7 @@ for HPP in range(HPP_number):
                 Q_stable_ratio = 1 - C_OR_range_STOR[q]
         
                 # [display] refinement step in STOR simulation
-                print('C_OR = ', np.round(100*C_OR_range_STOR[q], decimals = 1), '%')
+                print('Reservoir operating reserve = ', np.round(100*C_OR_range_STOR[q], decimals = 1), '%')
                 
                 # [check] if optimality parameter known from previous simulation, skip optimisation
                 if ~np.isnan(f_init_STOR_opt[HPP]) and q == 0:
@@ -1673,46 +1831,60 @@ for HPP in range(HPP_number):
                                     # [check] stable outflow is reduced to zero in case of droughts
                                     Q_STOR_stable_hourly[n,y,HPP] = Q_STOR_stable_hourly[n,y,HPP] * hydro_STOR_curtailment_factor_hourly[n,y,HPP]
                                     
-                                    # [calculate] stable hydropower generation in MW (eq. S15)
-                                    Q_pot_turb_STOR = np.min([Q_STOR_stable_hourly[n,y,HPP], Q_max_turb[HPP]])
-                                    P_STOR_hydro_stable_hourly[n,y,HPP] = Q_pot_turb_STOR*eta_turb[HPP]*rho*g*h_STOR_hourly[n,y,HPP]/10**6
+                                    # [initialise] first guess for turbine efficiency
+                                    eta_flow = 1
                                     
-                                    # [calculate] flexible hydropower generation in MW (eq. S16, S17)
-                                    if P_STOR_difference_hourly[n,y,HPP] < 0:
-                                        Q_STOR_pot_turb_flexible[n,y,HPP] = np.max([0, Q_max_turb[HPP] - Q_STOR_stable_hourly[n,y,HPP]]) * hydro_STOR_curtailment_factor_hourly[n,y,HPP]
-                                        # [calculate] if ramping up
-                                        if temp_sgn_turb == 1:
-                                            P_STOR_hydro_flexible_hourly[n,y,HPP] = np.min([Q_STOR_pot_turb_flexible[n,y,HPP]*eta_turb[HPP]*rho*g*h_STOR_hourly[n,y,HPP]/10**6, np.min([np.abs(P_STOR_difference_hourly[n,y,HPP]), P_STOR_ramp_restr_hourly[n,y,HPP]]), P_r_turb[HPP] - P_STOR_hydro_stable_hourly[n,y,HPP] ])
-                                        # [calculate] if ramping down
-                                        elif temp_sgn_turb == -1:
-                                            P_STOR_hydro_flexible_hourly[n,y,HPP] = np.min([Q_STOR_pot_turb_flexible[n,y,HPP]*eta_turb[HPP]*rho*g*h_STOR_hourly[n,y,HPP]/10**6, np.max([np.abs(P_STOR_difference_hourly[n,y,HPP]), P_STOR_ramp_restr_hourly[n,y,HPP]]), P_r_turb[HPP] - P_STOR_hydro_stable_hourly[n,y,HPP] ])
-                                        # [calculate] if P_d < 0 pumping is not performed (eq. S37)
-                                        P_STOR_pump_hourly[n,y,HPP] = 0
-                                    
-                                    # [calculate] pumping power in cases of surpluses (eq. S37, S38)
-                                    if P_STOR_difference_hourly[n,y,HPP] >= 0:
-                                        if V_STOR_hourly_upper[n,y,HPP]/V_max[HPP] < f_spill[HPP]:
-                                            Q_STOR_pot_pump_hourly[n,y,HPP] = np.min([V_STOR_hourly_lower[n,y,HPP]/secs_hr, Q_max_pump[HPP]])
-                                            # [calculate] if ramping up
-                                            if temp_sgn_pump == 1:
-                                                P_STOR_pump_hourly[n,y,HPP] = np.min([Q_STOR_pot_pump_hourly[n,y,HPP]*eta_pump[HPP]**(-1)*rho*g*h_STOR_hourly[n,y,HPP]/10**6, np.min([np.abs(P_STOR_difference_hourly[n,y,HPP]), P_STOR_ramp_restr_pump_hourly[n,y,HPP]]) ])
-                                            # [calculate] if ramping down
-                                            elif temp_sgn_pump == -1:
-                                                P_STOR_pump_hourly[n,y,HPP] = np.min([Q_STOR_pot_pump_hourly[n,y,HPP]*eta_pump[HPP]**(-1)*rho*g*h_STOR_hourly[n,y,HPP]/10**6, np.max([np.abs(P_STOR_difference_hourly[n,y,HPP]), P_STOR_ramp_restr_pump_hourly[n,y,HPP]]) ])
-                                        else:
-                                            P_STOR_pump_hourly[n,y,HPP] = 0
-                                        # [check] flexible hydropower generation is zero when P_d >= 0 (eq. S16)
-                                        P_STOR_hydro_flexible_hourly[n,y,HPP] = 0
+                                    # [iterate] to make flow-based efficiency explicit
+                                    for z in range(Z_max + 1):
+
+                                        # [calculate] stable hydropower generation in MW (eq. S15)
+                                        P_STOR_hydro_stable_hourly[n,y,HPP] = np.min([Q_STOR_stable_hourly[n,y,HPP], Q_max_turb[HPP]])*eta_turb[HPP]*eta_flow*rho*g*h_STOR_hourly[n,y,HPP]/10**6
                                         
-                                    # [calculate] flexible turbined flow (eq. S18) and pumped flow (eq. 39) in m^3/s
-                                    if h_STOR_hourly[n,y,HPP] > 0:
-                                        Q_STOR_flexible_hourly[n,y,HPP] = P_STOR_hydro_flexible_hourly[n,y,HPP]/(eta_turb[HPP]*rho*g*h_STOR_hourly[n,y,HPP])*10**6
-                                        Q_STOR_pump_hourly[n,y,HPP] = P_STOR_pump_hourly[n,y,HPP]/(eta_pump[HPP]**(-1)*rho*g*h_STOR_hourly[n,y,HPP])*10**6
-                                    else:
-                                        # [check] cannot be negative
-                                        h_STOR_hourly[n,y,HPP] = 0
-                                        Q_STOR_flexible_hourly[n,y,HPP] = 0
-                                        Q_STOR_pump_hourly[n,y,HPP] = 0
+                                        # [calculate] flexible hydropower generation in MW (eq. S16, S17)
+                                        if P_STOR_difference_hourly[n,y,HPP] < 0:
+                                            Q_STOR_pot_turb_flexible[n,y,HPP] = np.max([0, Q_max_turb[HPP] - Q_STOR_stable_hourly[n,y,HPP]]) * hydro_STOR_curtailment_factor_hourly[n,y,HPP]
+                                            # [calculate] if ramping up
+                                            if temp_sgn_turb == 1:
+                                                P_STOR_hydro_flexible_hourly[n,y,HPP] = np.min([Q_STOR_pot_turb_flexible[n,y,HPP]*eta_turb[HPP]*eta_flow*rho*g*h_STOR_hourly[n,y,HPP]/10**6, np.min([np.abs(P_STOR_difference_hourly[n,y,HPP]), P_STOR_ramp_restr_hourly[n,y,HPP]]), P_r_turb[HPP] - P_STOR_hydro_stable_hourly[n,y,HPP] ])
+                                            # [calculate] if ramping down
+                                            elif temp_sgn_turb == -1:
+                                                P_STOR_hydro_flexible_hourly[n,y,HPP] = np.min([Q_STOR_pot_turb_flexible[n,y,HPP]*eta_turb[HPP]*eta_flow*rho*g*h_STOR_hourly[n,y,HPP]/10**6, np.max([np.abs(P_STOR_difference_hourly[n,y,HPP]), P_STOR_ramp_restr_hourly[n,y,HPP]]), P_r_turb[HPP] - P_STOR_hydro_stable_hourly[n,y,HPP] ])
+                                            # [calculate] if P_d < 0 pumping is not performed (eq. S37)
+                                            P_STOR_pump_hourly[n,y,HPP] = 0
+                                        
+                                        # [calculate] pumping power in cases of surpluses (eq. S37, S38)
+                                        if P_STOR_difference_hourly[n,y,HPP] >= 0:
+                                            if V_STOR_hourly_upper[n,y,HPP]/V_max[HPP] < f_spill[HPP]:
+                                                Q_STOR_pot_pump_hourly[n,y,HPP] = np.min([V_STOR_hourly_lower[n,y,HPP]/secs_hr, Q_max_pump[HPP]])
+                                                # [calculate] if ramping up
+                                                if temp_sgn_pump == 1:
+                                                    P_STOR_pump_hourly[n,y,HPP] = np.min([Q_STOR_pot_pump_hourly[n,y,HPP]*eta_pump[HPP]**(-1)*rho*g*h_STOR_hourly[n,y,HPP]/10**6, np.min([np.abs(P_STOR_difference_hourly[n,y,HPP]), P_STOR_ramp_restr_pump_hourly[n,y,HPP]]) ])
+                                                # [calculate] if ramping down
+                                                elif temp_sgn_pump == -1:
+                                                    P_STOR_pump_hourly[n,y,HPP] = np.min([Q_STOR_pot_pump_hourly[n,y,HPP]*eta_pump[HPP]**(-1)*rho*g*h_STOR_hourly[n,y,HPP]/10**6, np.max([np.abs(P_STOR_difference_hourly[n,y,HPP]), P_STOR_ramp_restr_pump_hourly[n,y,HPP]]) ])
+                                            else:
+                                                P_STOR_pump_hourly[n,y,HPP] = 0
+                                            # [check] flexible hydropower generation is zero when P_d >= 0 (eq. S16)
+                                            P_STOR_hydro_flexible_hourly[n,y,HPP] = 0
+                                            
+                                        # [calculate] flexible turbined flow (eq. S18) and pumped flow (eq. 39) in m^3/s
+                                        if h_STOR_hourly[n,y,HPP] > 0:
+                                            Q_STOR_flexible_hourly[n,y,HPP] = np.nanmin([Q_STOR_pot_turb_flexible[n,y,HPP], P_STOR_hydro_flexible_hourly[n,y,HPP]/(eta_turb[HPP]*eta_flow*rho*g*h_STOR_hourly[n,y,HPP])*10**6])
+                                            Q_STOR_pump_hourly[n,y,HPP] = P_STOR_pump_hourly[n,y,HPP]/(eta_pump[HPP]**(-1)*rho*g*h_STOR_hourly[n,y,HPP])*10**6
+                                        else:
+                                            # [check] cannot be negative
+                                            h_STOR_hourly[n,y,HPP] = 0
+                                            Q_STOR_flexible_hourly[n,y,HPP] = 0
+                                            Q_STOR_pump_hourly[n,y,HPP] = 0
+                                        
+                                        # [set] eta_flow for next loop iteration
+                                        if str(HPP_name_data_efficiency[0]) == 'nan':
+                                            break
+                                        else:
+                                            # [calculate] total turbined outflow for efficiency estimation
+                                            Qtot = Q_STOR_stable_hourly[n,y,HPP] + Q_STOR_flexible_hourly[n,y,HPP]
+                                            eta_flow = turbine_efficiency(Qtot, calibrate_flowrate[:,HPP], calibrate_efficiency[:,HPP], no_turbines[HPP], Q_max_turb[HPP], min_load_turbine[HPP])
+
                                     
                                     # [calculate] spilling component of upper reservoir in m^3/s (eq. S19)
                                     if V_STOR_hourly_upper[n,y,HPP]/V_max[HPP] < f_spill[HPP]:
@@ -1821,7 +1993,24 @@ for HPP in range(HPP_number):
                                 # [check] if droughts do not occur in CONV, then neither should they in STOR
                             elif np.nanmin(V_CONV_hourly[:, year_calibration_start[HPP] - year_start : year_calibration_end[HPP] - year_start + 1, HPP]) >= f_stop[HPP]*V_max[HPP] and np.nanmin(V_STOR_hourly_upper[:, year_calibration_start[HPP] - year_start : year_calibration_end[HPP] - year_start + 1, HPP]) < f_stop[HPP]*V_max[HPP]:
                                 psi_STOR[f] = np.nan
+                                
+                        # [stop] the iteration at the current detail if nan values have been reached at over-withdrawal settings
+                        if f == 0:
+                            save_minimum_psi_STOR = np.nan
+                        if f > 0:
+                            if psi_STOR[f] - psi_STOR[f-1] > 0:
+                                save_minimum_psi_STOR = psi_STOR[f-1]
+                            if psi_STOR[f] > (1 + tolerance_minimum)*save_minimum_psi_STOR:
+                                print('f_STOR =', np.around(f_demand_STOR[f], int(N_refine_STOR[HPP])), '; obj =', np.around(psi_STOR[f], 3))
+                                print('minimum identified...')
+                                break
+                            if np.isnan(psi_STOR[f]) and ~np.isnan(psi_STOR[f-1]):
+                                print('f_STOR =', np.around(f_demand_STOR[f], int(N_refine_STOR[HPP])), '; entered infeasible domain')
+                                print('minimum identified...')
+                                break
                         
+                        # [print] objective function
+                        print('f_STOR =', np.around(f_demand_STOR[f], int(N_refine_STOR[HPP])), '; obj =', np.around(psi_STOR[f], 3))
                     
                     # [identify] minimum in psi (eq. S21)
                     if np.sum(np.isnan(psi_STOR)) == len(psi_STOR) and f_demand_STOR[0] == 0:
@@ -1999,46 +2188,60 @@ for HPP in range(HPP_number):
                             # [check] stable outflow is reduced to zero in case of droughts
                             Q_STOR_stable_hourly[n,y,HPP] = Q_STOR_stable_hourly[n,y,HPP] * hydro_STOR_curtailment_factor_hourly[n,y,HPP]
                             
-                            # [calculate] stable hydropower generation in MW (eq. S15)
-                            Q_pot_turb_STOR = np.min([Q_STOR_stable_hourly[n,y,HPP], Q_max_turb[HPP]])
-                            P_STOR_hydro_stable_hourly[n,y,HPP] = Q_pot_turb_STOR*eta_turb[HPP]*rho*g*h_STOR_hourly[n,y,HPP]/10**6
-                            
-                            # [calculate] flexible hydropower generation in MW (eq. S16, S17)
-                            if P_STOR_difference_hourly[n,y,HPP] < 0:
-                                Q_STOR_pot_turb_flexible[n,y,HPP] = np.max([0, Q_max_turb[HPP] - Q_STOR_stable_hourly[n,y,HPP]]) * hydro_STOR_curtailment_factor_hourly[n,y,HPP]
-                                # [calculate] if ramping up
-                                if temp_sgn_turb == 1:
-                                    P_STOR_hydro_flexible_hourly[n,y,HPP] = np.min([Q_STOR_pot_turb_flexible[n,y,HPP]*eta_turb[HPP]*rho*g*h_STOR_hourly[n,y,HPP]/10**6, np.min([np.abs(P_STOR_difference_hourly[n,y,HPP]), P_STOR_ramp_restr_hourly[n,y,HPP]]), P_r_turb[HPP] - P_STOR_hydro_stable_hourly[n,y,HPP] ])
-                                # [calculate] if ramping down
-                                elif temp_sgn_turb == -1:
-                                    P_STOR_hydro_flexible_hourly[n,y,HPP] = np.min([Q_STOR_pot_turb_flexible[n,y,HPP]*eta_turb[HPP]*rho*g*h_STOR_hourly[n,y,HPP]/10**6, np.max([np.abs(P_STOR_difference_hourly[n,y,HPP]), P_STOR_ramp_restr_hourly[n,y,HPP]]), P_r_turb[HPP] - P_STOR_hydro_stable_hourly[n,y,HPP] ])
-                                # [calculate] if P_d < 0 pumping is not performed (eq. S37)
-                                P_STOR_pump_hourly[n,y,HPP] = 0
-                            
-                            # [calculate] pumping power in cases of surpluses (eq. S37, S38)
-                            if P_STOR_difference_hourly[n,y,HPP] >= 0:
-                                if V_STOR_hourly_upper[n,y,HPP]/V_max[HPP] < f_spill[HPP]:
-                                    Q_STOR_pot_pump_hourly[n,y,HPP] = np.min([V_STOR_hourly_lower[n,y,HPP]/secs_hr, Q_max_pump[HPP]])
-                                    # [calculate] if ramping up
-                                    if temp_sgn_pump == 1:
-                                        P_STOR_pump_hourly[n,y,HPP] = np.min([Q_STOR_pot_pump_hourly[n,y,HPP]*eta_pump[HPP]**(-1)*rho*g*h_STOR_hourly[n,y,HPP]/10**6, np.min([np.abs(P_STOR_difference_hourly[n,y,HPP]), P_STOR_ramp_restr_pump_hourly[n,y,HPP]]) ])
-                                    # [calculate] if ramping down
-                                    elif temp_sgn_pump == -1:
-                                        P_STOR_pump_hourly[n,y,HPP] = np.min([Q_STOR_pot_pump_hourly[n,y,HPP]*eta_pump[HPP]**(-1)*rho*g*h_STOR_hourly[n,y,HPP]/10**6, np.max([np.abs(P_STOR_difference_hourly[n,y,HPP]), P_STOR_ramp_restr_pump_hourly[n,y,HPP]]) ])
-                                else:
-                                    P_STOR_pump_hourly[n,y,HPP] = 0
-                                # [check] flexible hydropower generation is zero when P_d >= 0 (eq. S16)
-                                P_STOR_hydro_flexible_hourly[n,y,HPP] = 0
+                            # [initialise] first guess for turbine efficiency
+                            eta_flow = 1
+                
+                            # [iterate] to make flow-based efficiency explicit
+                            for z in range(Z_max + 1):
+
+                                # [calculate] stable hydropower generation in MW (eq. S15)
+                                P_STOR_hydro_stable_hourly[n,y,HPP] = np.min([Q_STOR_stable_hourly[n,y,HPP], Q_max_turb[HPP]])*eta_turb[HPP]*eta_flow*rho*g*h_STOR_hourly[n,y,HPP]/10**6
                                 
-                            # [calculate] flexible turbined flow (eq. S18) and pumped flow (eq. 39) in m^3/s
-                            if h_STOR_hourly[n,y,HPP] > 0:
-                                Q_STOR_flexible_hourly[n,y,HPP] = P_STOR_hydro_flexible_hourly[n,y,HPP]/(eta_turb[HPP]*rho*g*h_STOR_hourly[n,y,HPP])*10**6
-                                Q_STOR_pump_hourly[n,y,HPP] = P_STOR_pump_hourly[n,y,HPP]/(eta_pump[HPP]**(-1)*rho*g*h_STOR_hourly[n,y,HPP])*10**6
-                            else:
-                                # [check] cannot be negative
-                                h_STOR_hourly[n,y,HPP] = 0
-                                Q_STOR_flexible_hourly[n,y,HPP] = 0
-                                Q_STOR_pump_hourly[n,y,HPP] = 0
+                                # [calculate] flexible hydropower generation in MW (eq. S16, S17)
+                                if P_STOR_difference_hourly[n,y,HPP] < 0:
+                                    Q_STOR_pot_turb_flexible[n,y,HPP] = np.max([0, Q_max_turb[HPP] - Q_STOR_stable_hourly[n,y,HPP]]) * hydro_STOR_curtailment_factor_hourly[n,y,HPP]
+                                    # [calculate] if ramping up
+                                    if temp_sgn_turb == 1:
+                                        P_STOR_hydro_flexible_hourly[n,y,HPP] = np.min([Q_STOR_pot_turb_flexible[n,y,HPP]*eta_turb[HPP]*eta_flow*rho*g*h_STOR_hourly[n,y,HPP]/10**6, np.min([np.abs(P_STOR_difference_hourly[n,y,HPP]), P_STOR_ramp_restr_hourly[n,y,HPP]]), P_r_turb[HPP] - P_STOR_hydro_stable_hourly[n,y,HPP] ])
+                                    # [calculate] if ramping down
+                                    elif temp_sgn_turb == -1:
+                                        P_STOR_hydro_flexible_hourly[n,y,HPP] = np.min([Q_STOR_pot_turb_flexible[n,y,HPP]*eta_turb[HPP]*eta_flow*rho*g*h_STOR_hourly[n,y,HPP]/10**6, np.max([np.abs(P_STOR_difference_hourly[n,y,HPP]), P_STOR_ramp_restr_hourly[n,y,HPP]]), P_r_turb[HPP] - P_STOR_hydro_stable_hourly[n,y,HPP] ])
+                                    # [calculate] if P_d < 0 pumping is not performed (eq. S37)
+                                    P_STOR_pump_hourly[n,y,HPP] = 0
+                                
+                                # [calculate] pumping power in cases of surpluses (eq. S37, S38)
+                                if P_STOR_difference_hourly[n,y,HPP] >= 0:
+                                    if V_STOR_hourly_upper[n,y,HPP]/V_max[HPP] < f_spill[HPP]:
+                                        Q_STOR_pot_pump_hourly[n,y,HPP] = np.min([V_STOR_hourly_lower[n,y,HPP]/secs_hr, Q_max_pump[HPP]])
+                                        # [calculate] if ramping up
+                                        if temp_sgn_pump == 1:
+                                            P_STOR_pump_hourly[n,y,HPP] = np.min([Q_STOR_pot_pump_hourly[n,y,HPP]*eta_pump[HPP]**(-1)*rho*g*h_STOR_hourly[n,y,HPP]/10**6, np.min([np.abs(P_STOR_difference_hourly[n,y,HPP]), P_STOR_ramp_restr_pump_hourly[n,y,HPP]]) ])
+                                        # [calculate] if ramping down
+                                        elif temp_sgn_pump == -1:
+                                            P_STOR_pump_hourly[n,y,HPP] = np.min([Q_STOR_pot_pump_hourly[n,y,HPP]*eta_pump[HPP]**(-1)*rho*g*h_STOR_hourly[n,y,HPP]/10**6, np.max([np.abs(P_STOR_difference_hourly[n,y,HPP]), P_STOR_ramp_restr_pump_hourly[n,y,HPP]]) ])
+                                    else:
+                                        P_STOR_pump_hourly[n,y,HPP] = 0
+                                    # [check] flexible hydropower generation is zero when P_d >= 0 (eq. S16)
+                                    P_STOR_hydro_flexible_hourly[n,y,HPP] = 0
+                                    
+                                # [calculate] flexible turbined flow (eq. S18) and pumped flow (eq. 39) in m^3/s
+                                if h_STOR_hourly[n,y,HPP] > 0:
+                                    Q_STOR_flexible_hourly[n,y,HPP] = np.nanmin([Q_STOR_pot_turb_flexible[n,y,HPP], P_STOR_hydro_flexible_hourly[n,y,HPP]/(eta_turb[HPP]*eta_flow*rho*g*h_STOR_hourly[n,y,HPP])*10**6])
+                                    Q_STOR_pump_hourly[n,y,HPP] = P_STOR_pump_hourly[n,y,HPP]/(eta_pump[HPP]**(-1)*rho*g*h_STOR_hourly[n,y,HPP])*10**6
+                                else:
+                                    # [check] cannot be negative
+                                    h_STOR_hourly[n,y,HPP] = 0
+                                    Q_STOR_flexible_hourly[n,y,HPP] = 0
+                                    Q_STOR_pump_hourly[n,y,HPP] = 0
+                                    
+                                # [set] eta_flow for next loop iteration
+                                if str(HPP_name_data_efficiency[0]) == 'nan':
+                                    break
+                                else:
+                                    # [calculate] total turbined outflow for efficiency estimation
+                                    Qtot = Q_STOR_stable_hourly[n,y,HPP] + Q_STOR_flexible_hourly[n,y,HPP]
+                                    eta_flow = turbine_efficiency(Qtot, calibrate_flowrate[:,HPP], calibrate_efficiency[:,HPP], no_turbines[HPP], Q_max_turb[HPP], min_load_turbine[HPP])
+                                    
                             
                             # [calculate] spilling component of upper reservoir in m^3/s (eq. S19)
                             if V_STOR_hourly_upper[n,y,HPP]/V_max[HPP] < f_spill[HPP]:
@@ -2470,4 +2673,8 @@ with warnings.catch_warnings():
         
 
 # [display] signal simulation end
+print('')
 print('simulation finished')
+
+time_end = time.time()
+print("time taken:", round((time_end - time_start), 3), "s")

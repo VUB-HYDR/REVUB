@@ -20,6 +20,7 @@ import numbers as nb
 
 # %% pre.0) Read Excel files with inputs
 
+print('')
 print('> Processing input data files')
 
 filename_parameters = 'control_file.xlsx'
@@ -37,6 +38,7 @@ path_outputs = parameters_path_values[np.where(parameters_path_list == 'path_out
 filename_bathymetry = path_inputs + '\data_bathymetry.xlsx'
 filename_CF_solar = path_inputs + '\data_CF_solar.xlsx'
 filename_CF_wind = path_inputs + '\data_CF_wind.xlsx'
+filename_efficiency = path_inputs + '\data_efficiency.xlsx'
 filename_evaporation = path_inputs + '\data_evaporation.xlsx'
 filename_precipitation = path_inputs + '\data_precipitation.xlsx'
 filename_inflow = path_inputs + '\data_inflow.xlsx'
@@ -192,6 +194,12 @@ N_ELCC = int(parameters_general_values[np.where(parameters_general_list == 'N_EL
 # Typically, 2-3 iterations suffice until convergence is achieved.
 X_max = int(parameters_general_values[np.where(parameters_general_list == 'X_max', True, False)][0])
 
+# [set by user] Number of iterations for estimation of eta(Q) in BAL/STOR
+Z_max = int(parameters_general_values[np.where(parameters_general_list == 'Z_max', True, False)][0])
+
+# [set by user] During optimisation, if Psi exceeds a previously identified minimum by this percentage, end the current refinement loop
+tolerance_minimum = parameters_general_values[np.where(parameters_general_list == 'tolerance_minimum', True, False)][0].astype(float)
+
 # [set by user] When min(Psi) (eq. S21) is lower than this threshold, no further refinement loops
 # are performed. This number can be increased to speed up the simulation.
 psi_min_threshold = parameters_general_values[np.where(parameters_general_list == 'psi_min_threshold', True, False)][0].astype(float)
@@ -214,6 +222,7 @@ HPP_name_data_CF_solar = parameters_hydropower_values[np.where(parameters_hydrop
 HPP_name_data_CF_wind = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_CF_wind', True, False)][0].tolist()
 HPP_name_data_load = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_load', True, False)][0].tolist()
 HPP_name_data_bathymetry = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_bathymetry', True, False)][0].tolist()
+HPP_name_data_efficiency = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_efficiency', True, False)][0].tolist()
 
 # [set by user] relative capacity of solar vs. wind to be installed (cf. explanation below eq. S13)
 # e.g. c_solar_relative = 1 means only solar deployment, no wind deployment on the grid of each HPP in question.
@@ -437,6 +446,7 @@ f_init_BAL_opt = parameters_hydropower_values[np.where(parameters_hydropower_lis
 f_init_STOR_opt = parameters_hydropower_values[np.where(parameters_hydropower_list == 'f_init_STOR_opt', True, False)][0]
 
 
+
 # %% pre.6) Bathymetry
 
 print('> Reading bathymetry')
@@ -493,5 +503,50 @@ for n in range(len(HPP_name)):
         calibrate_volume[0,n] = V_max[n]
         calibrate_area[0,n] = A_max[n]
         calibrate_head[0,n] = h_max[n]
+        
+# %% pre.7) Efficiency
 
+print('> Reading efficiency curves')
+
+# [preallocate]
+temp_length_array = np.zeros(HPP_number)
+
+# [loop] over all HPP bathymetries to find maximum length of necessary arrays
+for n in range(len(HPP_name)):
+    
+    # [set by user] efficiency curves used during simulations
+    if str(HPP_name_data_efficiency[n]) != 'nan':
+        temp = pd.read_excel (filename_efficiency, sheet_name = HPP_name_data_efficiency[n], header = None)
+        temp_length_array[n] = len(temp)
+    else:
+        # [set] exception if no efficiency curve specified
+        temp_length_array[n] = 1
+    
+
+# [preallocate]
+calibrate_flowrate = np.full([int(np.max(temp_length_array)), HPP_number], np.nan)
+calibrate_efficiency = np.full([int(np.max(temp_length_array)), HPP_number], np.nan)
+
+# [loop] over all HPP names to extract relevant efficiency curves from user-prepared Excel files
+for n in range(len(HPP_name)):
+    
+    # [set by user] efficiency curves used during simulations
+    
+    if str(HPP_name_data_efficiency[n]) != 'nan':
+        temp = pd.read_excel (filename_efficiency, sheet_name = HPP_name_data_efficiency[n], header = None)
+        
+        # [extract] flowrate
+        calibrate_flowrate[0:len(temp.iloc[:,0]),n] = temp.iloc[:,0]
+        
+        # [extract] efficiency curve
+        calibrate_efficiency[0:len(temp.iloc[:,1]),n] = temp.iloc[:,1]
+        
+        # [activate] error in case of zero efficiency for nonzero loading, leading to (risk of) zero division in BAL/STOR calculation
+        if np.max(calibrate_flowrate[:,n][np.where(calibrate_efficiency[:,n] == 0)]) > 0:
+            print('Error in turbine efficiency curve for', HPP_name[n], ': zero efficiency for nonzero loading detected; revise before re-running')
+            raise SystemExit
+        
 print('data initialisation finished')
+
+for HPP in range(HPP_number):
+    print('initialised', HPP + 1, '/', HPP_number, ':', HPP_name[HPP])

@@ -22,6 +22,7 @@ import warnings
 warnings.filterwarnings(action = 'ignore', message = 'Mean of empty slice')
 from matplotlib.ticker import PercentFormatter
 
+print('')
 
 # [check] whether simulation results available
 if calibration_only == 1:
@@ -279,7 +280,7 @@ if option_storage == 1 and np.min(STOR_break[plot_HPP_multiple]) == 0:
     plt.bar(np.array(range(len(simulation_years))), E_generated_STOR_bymonth_sum[7], bottom = np.sum(E_generated_STOR_bymonth_sum[0:7], axis = 0), label = 'Curtailed/exports', color = colour_curtailed)
     plt.bar(np.array(range(len(simulation_years))), -1*np.nansum(np.sum(E_hydro_STOR_pump_bymonth[:,:,plot_HPP_multiple], axis = 0), axis = 1), label = 'Stored', color = colour_hydro_pumped)
     plt.plot(np.array(range(len(simulation_years))), np.sum(E_total_bymonth, axis = 0), label = 'Total load', color = 'black', linewidth = 3)
-    if plot_ELCC_line_multiple == 1: plt.plot(np.array(range(len(simulation_years))), np.sum(ELCC_STOR_yearly[:,plot_HPP_multiple], axis = 1)/10**3, label = 'ELCC$_{tot}$', color = 'black', linestyle = '--', linewidth = 3)
+    if plot_ELCC_line_multiple == 1: plt.plot(np.array(range(len(simulation_years))), np.nansum(ELCC_STOR_yearly[:,plot_HPP_multiple], axis = 1)/10**3, label = 'ELCC$_{tot}$', color = 'black', linestyle = '--', linewidth = 3)
     plt.plot(np.array(range(len(simulation_years))), np.zeros(len(simulation_years)), color = 'black', linewidth = 1)
     plt.legend(loc = 'center left', bbox_to_anchor = (1, 0.5))
     plt.xticks(np.array(range(len(simulation_years))), np.array(range(len(simulation_years))) + 1)

@@ -19,6 +19,7 @@ import numbers as nb
 import matplotlib.pyplot as plt
 import numpy.matlib
 
+print('')
 
 # [load] plotting parameters
 parameters_plotting_single = pd.read_excel (filename_parameters, sheet_name = 'Plot power output (single HPP)', header = None)
@@ -90,7 +91,7 @@ print(HPP_name[plot_HPP])
 # [figure] (cf. Fig. S7)
 if Figure1_on == 1:
     # [plot] reservoir bathymetric relationship: head-volume
-    fig, (ax1, ax2) = plt.subplots(1,2)
+    fig, (ax1, ax2, ax3) = plt.subplots(1,3)
     ax1.plot(calibrate_volume[:,plot_HPP], calibrate_head[:,plot_HPP])
     ax1.set_xlim([0, V_max[plot_HPP]])
     ax1.set_ylim([0, h_max[plot_HPP]*1.1])
@@ -106,6 +107,18 @@ if Figure1_on == 1:
     ax2.set_xlabel('$V$ (m$^3$)')
     ax2.set_ylabel('$A$ (m$^2$)')
     ax2.set_title('area vs. volume')
+    
+    # [plot] turbine efficiency curve
+    if str(HPP_name_data_efficiency[plot_HPP]) != 'nan':
+        ax3.plot(calibrate_flowrate[:,plot_HPP], eta_turb[plot_HPP]*calibrate_efficiency[:,plot_HPP])
+    else:
+        ax3.plot([0, 1], [eta_turb[plot_HPP], eta_turb[plot_HPP]])
+    plt.tight_layout()
+    ax3.set_xlim([0, 1])
+    ax3.set_ylim([0, 1])
+    ax3.set_xlabel('$Q/Q_{rated}$')
+    ax3.set_ylabel('$\eta$')
+    ax3.set_title('efficiency curve')
     
     plt.tight_layout()
     plt.savefig(path_outputs + '\\' + HPP_name[plot_HPP] + '_Fig1.png', dpi = 300)
