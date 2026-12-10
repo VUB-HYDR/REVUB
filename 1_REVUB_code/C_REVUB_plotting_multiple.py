@@ -26,11 +26,6 @@ print('')
 if calibration_only == 1:
     print('Error: No dispatch simulation results available; disable calibration-only mode by setting calibration_only = 0')
     raise SystemExit
-    
-# [load] plotting parameters
-parameters_plotting_multiple = pd.read_excel (filename_parameters, sheet_name = 'Plot power output (multi HPP)', header = None)
-parameters_plotting_multiple_list = np.array(parameters_plotting_multiple[0][0:].tolist())
-parameters_plotting_multiple_values = np.array(parameters_plotting_multiple)[0:,1:]
 
 # [set by user] select hydropower plant (by name) and year (starting count at one) for which to display results
 plot_HPP_name_multiple = parameters_plotting_multiple_values[np.where(parameters_plotting_multiple_list == 'plot_HPP_multiple', True, False)][0]
@@ -41,7 +36,7 @@ for n in range(len(plot_HPP_name_multiple)):
         plot_HPP_multiple[n] = -1
     else:
         if np.size(np.where(np.array(HPP_name) == temp)[0]) == 0:
-            print('> Error: at least one hydropower plant selected for plotting was not simulated')
+            print('> Error: at least one hydropower plant selected for system-level plotting was not simulated')
             raise SystemExit
         plot_HPP_multiple[n] = np.where(np.array(HPP_name) == temp)[0].item()
 plot_HPP_multiple = plot_HPP_multiple.astype(int)[plot_HPP_multiple.astype(int) >= 0]
@@ -197,7 +192,7 @@ plt.legend(loc = 'center left', bbox_to_anchor = (1, 0.5))
 plt.xticks(np.array(range(months_yr)), months_names_full, rotation = 'vertical')
 plt.ylabel('Power generation (MWh/h)')
 plt.title('Monthly power generation (selected year #' + str(plot_year_multiple + 1) + ', BAL)')
-plt.savefig(path_outputs + '\\' + "Total_Fig1.png", dpi = 300, bbox_inches = 'tight')
+plt.savefig(path_results + '\\' + "Total_Fig1.png", dpi = 300, bbox_inches = 'tight')
 print('> Saving Figure 1 (multiple)')
 
 
@@ -221,7 +216,7 @@ plt.xlabel('year')
 plt.ylabel('Power generation (GWh/year)')
 plt.ylim([0, np.nanmax(np.sum(E_generated_BAL_bymonth_sum, axis = 0))*1.1])
 plt.title('Multiannual generation (BAL)')
-plt.savefig(path_outputs + '\\' + "Total_Fig2.png", dpi = 300, bbox_inches = 'tight')
+plt.savefig(path_results + '\\' + "Total_Fig2.png", dpi = 300, bbox_inches = 'tight')
 print('> Saving Figure 2 (multiple)')
 
 
@@ -239,7 +234,7 @@ plt.ylim([0, np.nanmax(np.sum(area_mix_full, axis = 0)*1.1)])
 plt.xlabel('Day of the year')
 plt.ylabel('Power generation (MWh/h)')
 plt.title('Daily generation & load profiles (BAL)')
-plt.savefig(path_outputs + '\\' + "Total_Fig3.png", dpi = 300, bbox_inches = 'tight')
+plt.savefig(path_results + '\\' + "Total_Fig3.png", dpi = 300, bbox_inches = 'tight')
 print('> Saving Figure 3 (multiple)')
 
 
@@ -260,7 +255,7 @@ if option_storage == 1 and np.min(STOR_break[plot_HPP_multiple]) == 0:
     plt.xticks(np.array(range(months_yr)),months_names_full, rotation = 'vertical')
     plt.ylabel('Power generation (MWh/h)')
     plt.title('monthly power generation (selected year #' + str(plot_year_multiple + 1) + ', STOR)')
-    plt.savefig(path_outputs + '\\' + "Total_Fig1_b.png", dpi = 300, bbox_inches = 'tight')
+    plt.savefig(path_results + '\\' + "Total_Fig1_b.png", dpi = 300, bbox_inches = 'tight')
     print('> Saving Figure 1b (multiple)')
     
     
@@ -286,7 +281,7 @@ if option_storage == 1 and np.min(STOR_break[plot_HPP_multiple]) == 0:
     plt.ylabel('Power generation (GWh/year)')
     plt.ylim([np.nanmin(-1*np.sum(E_hydro_STOR_pump_bymonth[:,:,plot_HPP_multiple], axis = 0))*1.1, np.nanmax(np.sum(E_generated_STOR_bymonth_sum, axis = 0))*1.1])
     plt.title('Multiannual generation (STOR)')
-    plt.savefig(path_outputs + '\\' + "Total_Fig2_b.png", dpi = 300, bbox_inches = 'tight')
+    plt.savefig(path_results + '\\' + "Total_Fig2_b.png", dpi = 300, bbox_inches = 'tight')
     print('> Saving Figure 2b (multiple)')
     
     
@@ -306,7 +301,7 @@ if option_storage == 1 and np.min(STOR_break[plot_HPP_multiple]) == 0:
     plt.xlabel('Day of the year')
     plt.ylabel('Power generation (MWh/h)')
     plt.title('Daily generation & load profiles (STOR)')
-    plt.savefig(path_outputs + '\\' + "Total_Fig3_b.png", dpi = 300, bbox_inches = 'tight')
+    plt.savefig(path_results + '\\' + "Total_Fig3_b.png", dpi = 300, bbox_inches = 'tight')
     print('> Saving Figure 3b (multiple)')
 
 
@@ -411,7 +406,7 @@ ax2.set_ylabel('idem (in fraction of capacity/hr)')
 plt.suptitle('Ramping envelopes (year #' + str(plot_year_multiple + 1) + '), BAL')
 plt.figlegend(loc = 'lower center', ncol = 2, bbox_to_anchor = (0.55, -0.075))
 plt.tight_layout()
-plt.savefig(path_outputs + '\\' + "Total_Fig4.png", dpi = 300, bbox_inches = 'tight')
+plt.savefig(path_results + '\\' + "Total_Fig4.png", dpi = 300, bbox_inches = 'tight')
 print('> Saving Figure 4 (multiple)')
 
 
@@ -494,7 +489,7 @@ if option_storage == 1 and np.min(STOR_break[plot_HPP_multiple]) == 0:
     plt.suptitle('Ramping envelopes (year #' + str(plot_year_multiple + 1) + '), STOR')
     plt.figlegend(loc = 'lower center', ncol = 2, bbox_to_anchor = (0.55, -0.075))
     plt.tight_layout()
-    plt.savefig(path_outputs + '\\' + "Total_Fig4b.png", dpi = 300, bbox_inches = 'tight')
+    plt.savefig(path_results + '\\' + "Total_Fig4b.png", dpi = 300, bbox_inches = 'tight')
     print('> Saving Figure 4b (multiple)')
 
 
@@ -505,7 +500,7 @@ if tables_on_multiple == 1 and calibration_only == 0:
     print('> Writing output tables (full dispatch)')
     
     # [set] output filename
-    output_filename_multiple = path_outputs + '\\' + "output_total_dispatch.xlsx"
+    output_filename_multiple = path_results + '\\' + "output_total_dispatch.xlsx"
     
     # [parse] run-of-river hydropower component (MW)
     with pd.ExcelWriter(output_filename_multiple) as writer:
@@ -514,54 +509,54 @@ if tables_on_multiple == 1 and calibration_only == 0:
     # [parse] stable hydropower component (MW)
     with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer:
         pd.DataFrame(np.nansum(P_BAL_hydro_stable_hourly[:,:,plot_HPP_multiple], axis = 2)).to_excel(writer, sheet_name = "total hydro_stable (MW) BAL", index = False, header = False)
-    if STOR_break[HPP] == 0:
+    if option_storage == 0:
         with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer:
             pd.DataFrame(np.nansum(P_STOR_hydro_stable_hourly[:,:,plot_HPP_multiple], axis = 2)).to_excel(writer, sheet_name = "total hydro_stable (MW) STOR", index = False, header = False)
         
     # [parse] flexible hydropower component (MW)
     with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer: 
         pd.DataFrame(np.nansum(P_BAL_hydro_flexible_hourly[:,:,plot_HPP_multiple], axis = 2)).to_excel(writer, sheet_name = "total hydro_flexible (MW) BAL", index = False, header = False)
-    if STOR_break[HPP] == 0:
+    if option_storage == 0:
         with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer:
             pd.DataFrame(np.nansum(P_STOR_hydro_flexible_hourly[:,:,plot_HPP_multiple], axis = 2)).to_excel(writer, sheet_name = "total hydro_flexible (MW) STOR", index = False, header = False)
     
     # [parse] solar component (MW)
     with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer: 
         pd.DataFrame(np.nansum(P_BAL_solar_hourly[:,:,plot_HPP_multiple], axis = 2)).to_excel(writer, sheet_name = "total solar (MW) BAL", index = False, header = False)
-    if STOR_break[HPP] == 0:
+    if option_storage == 0:
         with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer:
             pd.DataFrame(np.nansum(P_STOR_solar_hourly[:,:,plot_HPP_multiple], axis = 2)).to_excel(writer, sheet_name = "total solar (MW) STOR", index = False, header = False)
     
     # [parse] wind component (MW)
     with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer: 
         pd.DataFrame(np.nansum(P_BAL_wind_hourly[:,:,plot_HPP_multiple], axis = 2)).to_excel(writer, sheet_name = "total wind (MW) BAL", index = False, header = False)
-    if STOR_break[HPP] == 0:
+    if option_storage == 0:
         with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer:
             pd.DataFrame(np.nansum(P_STOR_wind_hourly[:,:,plot_HPP_multiple], axis = 2)).to_excel(writer, sheet_name = "total wind (MW) STOR", index = False, header = False)
     
     # [parse] thermal/imports component (MW)
     with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer: 
         pd.DataFrame(P_BAL_thermal_hourly[:,:]).to_excel(writer, sheet_name = "thermal or imports (MW) BAL", index = False, header = False)
-    if STOR_break[HPP] == 0:
+    if option_storage == 0:
         with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer:
             pd.DataFrame(P_STOR_thermal_hourly[:,:]).to_excel(writer, sheet_name = "thermal or imports (MW) STOR", index = False, header = False)
     
     # [parse] unsatisfied component (MW)
     with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer: 
         pd.DataFrame(P_BAL_unsatisfied_hourly[:,:]).to_excel(writer, sheet_name = "unsatisfied (MW) BAL", index = False, header = False)
-    if STOR_break[HPP] == 0:
+    if option_storage == 0:
         with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer:
             pd.DataFrame(P_STOR_unsatisfied_hourly[:,:]).to_excel(writer, sheet_name = "unsatisfied (MW) STOR", index = False, header = False)
     
     # [parse] curtailed/export component (MW)
     with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer: 
         pd.DataFrame(P_BAL_curtailed_hourly[:,:]).to_excel(writer, sheet_name = "curtailed or exports (MW) BAL", index = False, header = False)
-    if STOR_break[HPP] == 0:
+    if option_storage == 0:
         with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer:
             pd.DataFrame(P_STOR_curtailed_hourly[:,:]).to_excel(writer, sheet_name = "curtailed or exports (MW) STOR", index = False, header = False)
     
     # [parse] pumped component (MW)
-    if STOR_break[HPP] == 0:
+    if option_storage == 0:
         with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer:
             pd.DataFrame(np.sum(P_STOR_pump_hourly[:,:,plot_HPP_multiple], axis = 2)).to_excel(writer, sheet_name = "total pumped (MW) STOR", index = False, header = False)
     

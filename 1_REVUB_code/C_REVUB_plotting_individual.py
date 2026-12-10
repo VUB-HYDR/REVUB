@@ -21,7 +21,6 @@ import numpy.matlib
 print('')
 
 # [load] plotting parameters
-parameters_plotting_single = pd.read_excel (filename_parameters, sheet_name = 'Plot power output (single HPP)', header = None)
 parameters_plotting_single_list = np.array(parameters_plotting_single[0][0:].tolist())
 parameters_plotting_single_values = np.array(parameters_plotting_single)[0:,1:]
 
@@ -116,11 +115,11 @@ if Figure1_on == 1:
     ax3.set_xlim([0, 1])
     ax3.set_ylim([0, 1])
     ax3.set_xlabel('$Q/Q_{rated}$')
-    ax3.set_ylabel('$\eta$')
+    ax3.set_ylabel('$\\eta$')
     ax3.set_title('efficiency curve')
     
     plt.tight_layout()
-    plt.savefig(path_outputs + '\\' + HPP_name[plot_HPP] + '_Fig1.png', dpi = 300)
+    plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig1.png', dpi = 300)
     print('> Saving Figure 1')
     plt.show
    
@@ -249,7 +248,7 @@ if Figure2_on == 1:
     ax3.set_title('inflow vs. outflow')
     
     plt.tight_layout()
-    plt.savefig(path_outputs + '\\' + HPP_name[plot_HPP] + '_Fig2.png', dpi = 300)
+    plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig2.png', dpi = 300)
     plt.show
 
 
@@ -311,7 +310,7 @@ if Figure3_on == 1:
     ax2.set_title('inflow vs. outflow (monthly)')
     
     plt.tight_layout()
-    plt.savefig(path_outputs + '\\' + HPP_name[plot_HPP] + '_Fig3.png', dpi = 300)
+    plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig3.png', dpi = 300)
     plt.show
 
 
@@ -377,7 +376,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
             plt.xticks(np.array(range(months_yr)),months_names_full, rotation = 'vertical')
             plt.ylabel('Power generation (MWh/h)')
             plt.title('monthly power generation (selected year #' + str(plot_year + 1) + ', BAL)')
-            plt.savefig(path_outputs + '\\' + HPP_name[plot_HPP] + '_Fig4.png', dpi = 300, bbox_inches = 'tight')
+            plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig4.png', dpi = 300, bbox_inches = 'tight')
             print('> Saving Figure 4')
     
     
@@ -398,7 +397,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
         plt.ylabel('Power generation (GWh/year)')
         plt.ylim([0, np.max(np.sum(E_generated_BAL_bymonth_sum, axis = 0))*1.1])
         plt.title('Multiannual generation (BAL)')
-        plt.savefig(path_outputs + '\\' + HPP_name[plot_HPP] + '_Fig5.png', dpi = 300, bbox_inches = 'tight')
+        plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig5.png', dpi = 300, bbox_inches = 'tight')
         print('> Saving Figure 5')
     
     
@@ -419,7 +418,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
             plt.xlabel('Day of the year')
             plt.ylabel('Power generation (MWh/h)')
             plt.title('Daily generation & load profiles (BAL)')
-            plt.savefig(path_outputs + '\\' + HPP_name[plot_HPP] + '_Fig6.png', dpi = 300, bbox_inches = 'tight')
+            plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig6.png', dpi = 300, bbox_inches = 'tight')
             print('> Saving Figure 6')
     
     
@@ -442,7 +441,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
                 plt.xticks(np.array(range(months_yr)),months_names_full, rotation = 'vertical')
                 plt.ylabel('Power generation (MWh/h)')
                 plt.title('monthly power generation (selected year #' + str(plot_year + 1) + ', STOR)')
-                plt.savefig(path_outputs + '\\' + HPP_name[plot_HPP] + '_Fig4_b.png', dpi = 300, bbox_inches = 'tight')
+                plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig4_b.png', dpi = 300, bbox_inches = 'tight')
                 print('> Saving Figure 4b')
         
         
@@ -463,7 +462,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
             plt.ylabel('Power generation (GWh/year)')
             plt.ylim([0, np.max(np.sum(E_generated_STOR_bymonth_sum, axis = 0))*1.1])
             plt.title('Multiannual generation (STOR)')
-            plt.savefig(path_outputs + '\\' + HPP_name[plot_HPP] + '_Fig5_b.png', dpi = 300, bbox_inches = 'tight')
+            plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig5_b.png', dpi = 300, bbox_inches = 'tight')
             print('> Saving Figure 5b')
         
         
@@ -484,7 +483,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
                 plt.xlabel('Day of the year')
                 plt.ylabel('Power generation (MWh/h)')
                 plt.title('Daily generation & load profiles (STOR)')
-                plt.savefig(path_outputs + '\\' + HPP_name[plot_HPP] + '_Fig6_b.png', dpi = 300, bbox_inches = 'tight')
+                plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig6_b.png', dpi = 300, bbox_inches = 'tight')
                 print('> Saving Figure 6b')
     
     
@@ -529,7 +528,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
                     Q_out_net_BAL_rules_total_bymonth[m,y,day,hr] = temp_Q_bymonth_hr[day]
             
             # [repeat] in case STOR scenario activated
-            if STOR_break[HPP] == 0:
+            if STOR_break[plot_HPP] == 0:
 
                 # [arrange] hourly head and outflow values for each month
                 temp_head_STOR_bymonth = h_STOR_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP]
@@ -626,7 +625,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
         plt.xlabel('Hydraulic head (m)')
         plt.ylabel('$Q_{out}$ (m$^3$/s)')
         plt.title('release rules (BAL)')
-        plt.savefig(path_outputs + '\\' + HPP_name[plot_HPP] + '_Fig7.png', dpi = 300, bbox_inches = 'tight')
+        plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig7.png', dpi = 300, bbox_inches = 'tight')
         print('> Saving Figure 7')
         
         # [repeat] in case STOR scenario activated
@@ -701,7 +700,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
             plt.xlabel('Hydraulic head (m)')
             plt.ylabel('$Q_{out}$ (m$^3$/s)')
             plt.title('release rules (STOR - from upper reservoir)')
-            plt.savefig(path_outputs + '\\' + HPP_name[plot_HPP] + '_Fig7b.png', dpi = 300, bbox_inches = 'tight')
+            plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig7b.png', dpi = 300, bbox_inches = 'tight')
             print('> Saving Figure 7b')
     
     
@@ -756,19 +755,19 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
         plt.xlabel('Number of active turbines')
         plt.ylabel('Fraction of time')
         plt.title('Hydroturbine activity')
-        plt.savefig(path_outputs + '\\' + HPP_name[plot_HPP] + '_Fig8.png', dpi = 300, bbox_inches = 'tight')
+        plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig8.png', dpi = 300, bbox_inches = 'tight')
         print('> Saving Figure 8')
     
     
     # [figure] histogram of flexibility regime by month in BAL regime
     if Figure9_on == 1:
         fig = plt.figure()
-        hist_maxed_out_monthly_BAL = [np.count_nonzero(temp_maxed_out_BAL_monthly[:,:,plot_HPP] == 0), np.count_nonzero(temp_maxed_out_BAL_monthly[:,:,plot_HPP] == 1.5), np.count_nonzero(temp_maxed_out_BAL_monthly[:,:,plot_HPP] == 0.5), np.count_nonzero(temp_maxed_out_BAL_monthly[:,:,plot_HPP] == 2), np.count_nonzero(temp_maxed_out_BAL_monthly[:,:,plot_HPP] == 1), np.count_nonzero(temp_maxed_out_BAL_monthly[:,:,plot_HPP] == -1)]
+        hist_maxed_out_monthly_BAL = [np.count_nonzero(cat_maxed_out_BAL_monthly[:,:,plot_HPP] == 0), np.count_nonzero(cat_maxed_out_BAL_monthly[:,:,plot_HPP] == 1.5), np.count_nonzero(cat_maxed_out_BAL_monthly[:,:,plot_HPP] == 0.5), np.count_nonzero(cat_maxed_out_BAL_monthly[:,:,plot_HPP] == 2), np.count_nonzero(cat_maxed_out_BAL_monthly[:,:,plot_HPP] == 1), np.count_nonzero(cat_maxed_out_BAL_monthly[:,:,plot_HPP] == -1)]
         hist_maxed_out_monthly_BAL = hist_maxed_out_monthly_BAL/np.sum(hist_maxed_out_monthly_BAL)
         plt.bar(np.array(range(len(hist_maxed_out_monthly_BAL))), hist_maxed_out_monthly_BAL, label = 'BAL', width = 0.8, color = colour_BAL)
         plt.legend(loc = 'center left', bbox_to_anchor = (1, 0.5))
         if STOR_break[plot_HPP] == 0:
-            hist_maxed_out_monthly_STOR = [np.count_nonzero(temp_maxed_out_STOR_monthly[:,:,plot_HPP] == 0), np.count_nonzero(temp_maxed_out_STOR_monthly[:,:,plot_HPP] == 1.5), np.count_nonzero(temp_maxed_out_STOR_monthly[:,:,plot_HPP] == 0.5), np.count_nonzero(temp_maxed_out_STOR_monthly[:,:,plot_HPP] == 2), np.count_nonzero(temp_maxed_out_STOR_monthly[:,:,plot_HPP] == 1), np.count_nonzero(temp_maxed_out_STOR_monthly[:,:,plot_HPP] == -1)]
+            hist_maxed_out_monthly_STOR = [np.count_nonzero(cat_maxed_out_STOR_monthly[:,:,plot_HPP] == 0), np.count_nonzero(cat_maxed_out_STOR_monthly[:,:,plot_HPP] == 1.5), np.count_nonzero(cat_maxed_out_STOR_monthly[:,:,plot_HPP] == 0.5), np.count_nonzero(cat_maxed_out_STOR_monthly[:,:,plot_HPP] == 2), np.count_nonzero(cat_maxed_out_STOR_monthly[:,:,plot_HPP] == 1), np.count_nonzero(cat_maxed_out_STOR_monthly[:,:,plot_HPP] == -1)]
             hist_maxed_out_monthly_STOR = hist_maxed_out_monthly_STOR/np.sum(hist_maxed_out_monthly_STOR)
             plt.bar(np.array(range(len(hist_maxed_out_monthly_STOR))), hist_maxed_out_monthly_STOR, label = 'STOR', width = 0.6, color = colour_STOR)
             plt.legend(loc = 'center left', bbox_to_anchor = (1, 0.5))
@@ -776,7 +775,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
         plt.xticks(np.array(range(len(hist_maxed_out_monthly_BAL))), labels_maxed_out, fontsize = 8)
         plt.ylabel('Fraction of months')
         plt.title('Operational regime - by-month categorisation')
-        plt.savefig(path_outputs + '\\' + HPP_name[plot_HPP] + '_Fig9.png', dpi = 300, bbox_inches = 'tight')
+        plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig9.png', dpi = 300, bbox_inches = 'tight')
         print('> Saving Figure 9')
         
         
@@ -786,11 +785,11 @@ if tables_on == 1 and HPP_category[plot_HPP] != 'RoR':
     print('> Writing output tables: calibration (CONV)')
     
     # [set] output filename
-    output_filename_calibration = path_outputs + '\\' + "output_" + plot_HPP_name + "_calibration.xlsx"
+    output_filename_calibration = path_results + '\\' + "output_" + plot_HPP_name + "_calibration.xlsx"
     
     # [parse] lake volume (m^3)
     with pd.ExcelWriter(output_filename_calibration) as writer:
-        pd.DataFrame(f_cascade_downstream[plot_HPP]*(V_CONV_hourly[:,:,plot_HPP] - V_CONV_hourly[0, np.min([year_calibration_start[HPP], year_operation_start[HPP]]) - year_start, plot_HPP]) + starting_volume).to_excel(writer, sheet_name = "volume (m^3) CONV", index = False, header = False)
+        pd.DataFrame(f_cascade_downstream[plot_HPP]*(V_CONV_hourly[:,:,plot_HPP] - V_CONV_hourly[0, np.min([year_calibration_start[plot_HPP], year_operation_start[plot_HPP]]) - year_start, plot_HPP]) + starting_volume).to_excel(writer, sheet_name = "volume (m^3) CONV", index = False, header = False)
     
     # [parse] head drop (m)
     with pd.ExcelWriter(output_filename_calibration, engine = "openpyxl", mode = "a") as writer: 
@@ -799,7 +798,7 @@ if tables_on == 1 and HPP_category[plot_HPP] != 'RoR':
     # [parse] lake volume (m^3) if CONV superseded by cascade requirements
     if force_cascade_outflow[plot_HPP] == 1:
         with pd.ExcelWriter(output_filename_calibration, engine = "openpyxl", mode = "a") as writer: 
-            pd.DataFrame(f_cascade_upstream[HPP_downstream]*(V_BAL_hourly[:,:,HPP_downstream] - V_BAL_hourly[0, np.min([year_calibration_start[HPP], year_operation_start[HPP]]) - year_start ,HPP_downstream]) + starting_volume).to_excel(writer, sheet_name = "volume (m^3) BAL calib", index = False, header = False)
+            pd.DataFrame(f_cascade_upstream[HPP_downstream]*(V_BAL_hourly[:,:,HPP_downstream] - V_BAL_hourly[0, np.min([year_calibration_start[plot_HPP], year_operation_start[plot_HPP]]) - year_start ,HPP_downstream]) + starting_volume).to_excel(writer, sheet_name = "volume (m^3) BAL calib", index = False, header = False)
             
     
 # [output] tables with time series for dispatch run
@@ -812,9 +811,9 @@ if tables_on == 1 and calibration_only == 0:
     
     # [set] output filename
     if HPP_category[plot_HPP] != 'RoR':
-        output_filename_dispatch = path_outputs + '\\' + "output_" + plot_HPP_name + "_dispatch.xlsx"
+        output_filename_dispatch = path_results + '\\' + "output_" + plot_HPP_name + "_dispatch.xlsx"
     if HPP_category[plot_HPP] == 'RoR':
-        output_filename_dispatch = path_outputs + '\\' + "output_" + plot_HPP_name + "_RoR.xlsx"
+        output_filename_dispatch = path_results + '\\' + "output_" + plot_HPP_name + "_RoR.xlsx"
     
     # [parse] run-of-river hydropower component (MW)
     with pd.ExcelWriter(output_filename_dispatch) as writer:
@@ -824,7 +823,7 @@ if tables_on == 1 and calibration_only == 0:
         # [parse] stable hydropower component (MW)
         with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
             pd.DataFrame(P_BAL_hydro_stable_hourly[:,:,plot_HPP]).to_excel(writer, sheet_name = "hydro_stable (MW) BAL", index = False, header = False)
-        if STOR_break[HPP] == 0:
+        if STOR_break[plot_HPP] == 0:
            with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
                pd.DataFrame(P_STOR_hydro_stable_hourly[:,:,plot_HPP]).to_excel(writer, sheet_name = "hydro_stable (MW) STOR", index = False, header = False)
         
@@ -832,7 +831,7 @@ if tables_on == 1 and calibration_only == 0:
         # [parse] flexible hydropower component (MW)
         with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
             pd.DataFrame(P_BAL_hydro_flexible_hourly[:,:,plot_HPP]).to_excel(writer, sheet_name = " hydro_flexible (MW) BAL", index = False, header = False)
-        if STOR_break[HPP] == 0:
+        if STOR_break[plot_HPP] == 0:
            with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
                pd.DataFrame(P_STOR_hydro_flexible_hourly[:,:,plot_HPP]).to_excel(writer, sheet_name = "hydro_flexible (MW) STOR", index = False, header = False)
         
@@ -840,7 +839,7 @@ if tables_on == 1 and calibration_only == 0:
         # [parse] solar component (MW)
         with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
             pd.DataFrame(P_BAL_solar_hourly[:,:,plot_HPP]).to_excel(writer, sheet_name = "solar (MW) BAL", index = False, header = False)
-        if STOR_break[HPP] == 0:
+        if STOR_break[plot_HPP] == 0:
            with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
                pd.DataFrame(P_STOR_solar_hourly[:,:,plot_HPP]).to_excel(writer, sheet_name = "solar (MW) STOR", index = False, header = False) 
         
@@ -848,11 +847,11 @@ if tables_on == 1 and calibration_only == 0:
         # [parse] wind component (MW)
         with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
             pd.DataFrame(P_BAL_wind_hourly[:,:,plot_HPP]).to_excel(writer, sheet_name = "wind (MW) BAL", index = False, header = False)
-        if STOR_break[HPP] == 0:
+        if STOR_break[plot_HPP] == 0:
            with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
                pd.DataFrame(P_STOR_wind_hourly[:,:,plot_HPP]).to_excel(writer, sheet_name = "wind (MW) STOR", index = False, header = False) 
     
-    if STOR_break[HPP] == 0:
+    if STOR_break[plot_HPP] == 0:
         # [parse] pumping power (MW)
        with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
            pd.DataFrame(P_STOR_pump_hourly[:,:,plot_HPP]).to_excel(writer, sheet_name = "hydro pumped (MW) STOR", index = False, header = False)
@@ -861,18 +860,18 @@ if tables_on == 1 and calibration_only == 0:
         # [parse] ELCC component (MW)
         with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
             pd.DataFrame(L_followed_BAL_hourly[:,:,plot_HPP]).to_excel(writer, sheet_name = "ELCC (MW) BAL", index = False, header = False)
-        if STOR_break[HPP] == 0:
+        if STOR_break[plot_HPP] == 0:
            with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
                pd.DataFrame(L_followed_STOR_hourly[:,:,plot_HPP]).to_excel(writer, sheet_name = "ELCC (MW) STOR", index = False, header = False) 
         
     if HPP_category[plot_HPP] != 'RoR':
         # [parse] lake volume (m^3)
         with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
-            pd.DataFrame(f_cascade_downstream[plot_HPP]*(V_BAL_hourly[:,:,plot_HPP] - V_BAL_hourly[0, np.min([year_calibration_start[HPP], year_operation_start[HPP]]) - year_start ,plot_HPP]) + starting_volume).to_excel(writer, sheet_name = "volume (m^3) BAL", index = False, header = False)
-        if STOR_break[HPP] == 0:
+            pd.DataFrame(f_cascade_downstream[plot_HPP]*(V_BAL_hourly[:,:,plot_HPP] - V_BAL_hourly[0, np.min([year_calibration_start[plot_HPP], year_operation_start[plot_HPP]]) - year_start ,plot_HPP]) + starting_volume).to_excel(writer, sheet_name = "volume (m^3) BAL", index = False, header = False)
+        if STOR_break[plot_HPP] == 0:
            with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
-               pd.DataFrame(f_cascade_downstream[plot_HPP]*(V_STOR_hourly_upper[:,:,plot_HPP] - V_STOR_hourly_upper[0, np.min([year_calibration_start[HPP], year_operation_start[HPP]]) - year_start ,plot_HPP]) + starting_volume).to_excel(writer, sheet_name = "volume (m^3) STOR", index = False, header = False) 
-        if STOR_break[HPP] == 0:
+               pd.DataFrame(f_cascade_downstream[plot_HPP]*(V_STOR_hourly_upper[:,:,plot_HPP] - V_STOR_hourly_upper[0, np.min([year_calibration_start[plot_HPP], year_operation_start[plot_HPP]]) - year_start ,plot_HPP]) + starting_volume).to_excel(writer, sheet_name = "volume (m^3) STOR", index = False, header = False) 
+        if STOR_break[plot_HPP] == 0:
            with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
                pd.DataFrame(V_STOR_hourly_lower[:,:,plot_HPP]).to_excel(writer, sheet_name = "volume lower (m^3) STOR", index = False, header = False)
                
@@ -880,7 +879,7 @@ if tables_on == 1 and calibration_only == 0:
         # [parse] head drop (m)
         with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
             pd.DataFrame(h_BAL_hourly[:,:,plot_HPP]).to_excel(writer, sheet_name = "head (m) BAL", index = False, header = False)
-        if STOR_break[HPP] == 0:
+        if STOR_break[plot_HPP] == 0:
            with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
                pd.DataFrame(h_STOR_hourly[:,:,plot_HPP]).to_excel(writer, sheet_name = "head (m) STOR", index = False, header = False) 
         
@@ -888,11 +887,11 @@ if tables_on == 1 and calibration_only == 0:
         # [parse] outflow (m^3/s)
         with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
             pd.DataFrame(Q_BAL_out_hourly[:,:,plot_HPP]).to_excel(writer, sheet_name = "outflow (m^3 s^-1) BAL", index = False, header = False)
-        if STOR_break[HPP] == 0:
+        if STOR_break[plot_HPP] == 0:
            with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
                pd.DataFrame(Q_STOR_out_hourly[:,:,plot_HPP]).to_excel(writer, sheet_name = "outflow (m^3 s^-1) STOR", index = False, header = False) 
     
-    if STOR_break[HPP] == 0:
+    if STOR_break[plot_HPP] == 0:
         # [parse] pumped flow into upper reservoir (m^3/s)
        with pd.ExcelWriter(output_filename_dispatch, engine = "openpyxl", mode = "a") as writer: 
            pd.DataFrame(Q_STOR_pump_hourly[:,:,plot_HPP]).to_excel(writer, sheet_name = "pumped flow (m^3 s^-1) STOR", index = False, header = False)

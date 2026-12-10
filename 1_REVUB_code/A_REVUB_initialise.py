@@ -17,24 +17,12 @@ import numpy as np
 import pandas as pd
 import os
 import runpy
-from pathlib import Path
 
 
 # %% pre.0) Read Excel files with inputs
 
 print('')
 print('Processing input data files')
-
-filename_parameters = 'control_file.xlsx'
-
-# [load] path speficications
-parameters_path = pd.read_excel (filename_parameters, sheet_name = 'Paths', header = None)
-parameters_path_list = np.array(parameters_path[0][0:].tolist())
-parameters_path_values = np.array(parameters_path[1][0:].tolist())
-
-# [read] paths
-path_inputs = parameters_path_values[np.where(parameters_path_list == 'path_inputs', True, False)][0].astype(str)
-path_outputs = parameters_path_values[np.where(parameters_path_list == 'path_outputs', True, False)][0].astype(str)
 
 # [parse] filename of Excel sheets with collected data
 filename_bathymetry = path_inputs + '\\data_bathymetry.xlsx'
@@ -49,15 +37,12 @@ filename_load = path_inputs + '\\data_load.xlsx'
 
 
 # [load] general simulation parameters
-parameters_general = pd.read_excel (filename_parameters, sheet_name = 'General parameters', header = None)
 parameters_general_list = np.array(parameters_general[0][0:].tolist())
 parameters_general_values = np.array(parameters_general[1][0:].tolist())
 
 # [load] static hydropower plant parameters
-parameters_hydropower = pd.read_excel (filename_parameters, sheet_name = 'Hydropower plant parameters', header = None)
 parameters_hydropower_list = np.array(parameters_hydropower[0][0:].tolist())
 parameters_hydropower_values = np.array(parameters_hydropower)[0:,2:]
-
 
 # [read] plant entries
 HPP_name_temp = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name', True, False)][0].astype(str)
@@ -572,6 +557,6 @@ while True:
         print("Invalid input. Please enter y/n.")
  
 # [run] next file
-code_path = os.getcwd() + '\\B_REVUB_main_code.py'
-result_namespace = runpy.run_path(str(code_path), init_globals = globals())
+code_path_B = os.getcwd() + '\\B_REVUB_main_code.py'
+result_namespace = runpy.run_path(str(code_path_B), init_globals = globals())
 globals().update(result_namespace)

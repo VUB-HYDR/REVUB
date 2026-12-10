@@ -15,6 +15,11 @@ Created on Thu Jan 16 12:12:57 2020
 
 import numpy as np
 import warnings
+import os
+import pickle
+import shutil
+import types
+from openpyxl import load_workbook
 import time
 time_start = time.time()
 
@@ -254,10 +259,10 @@ CF_hydro_BAL_hourly = np.full([int(np.max(positions)), len(simulation_years), HP
 CF_hydro_STOR_hourly = np.full([int(np.max(positions)), len(simulation_years), HPP_number], np.nan)
 
 # [preallocate] Array to determine operational regime (whether hydropower flexibility maxed out or not, &c.)
-temp_maxed_out_BAL = np.full([int(np.max(positions)), len(simulation_years), HPP_number], np.nan)
-temp_maxed_out_BAL_monthly = np.zeros(shape = (months_yr,len(simulation_years),HPP_number))
-temp_maxed_out_STOR = np.full([int(np.max(positions)), len(simulation_years), HPP_number], np.nan)
-temp_maxed_out_STOR_monthly = np.zeros(shape = (months_yr,len(simulation_years),HPP_number))  
+cat_maxed_out_BAL = np.full([int(np.max(positions)), len(simulation_years), HPP_number], np.nan)
+cat_maxed_out_BAL_monthly = np.zeros(shape = (months_yr,len(simulation_years),HPP_number))
+cat_maxed_out_STOR = np.full([int(np.max(positions)), len(simulation_years), HPP_number], np.nan)
+cat_maxed_out_STOR_monthly = np.zeros(shape = (months_yr,len(simulation_years),HPP_number))  
 
 
 ##### POWER GENERATION PARAMETERS: SOLAR & WIND #####
@@ -469,6 +474,30 @@ def turbine_efficiency(Q, flowrate_curve, eta_curve, Nturb, Qmax, minload):
 
 # [write] vectorised version of the efficiency function
 turbine_efficiency_vectorised = np.vectorize(turbine_efficiency, excluded = [1, 2, 3, 4, 5])
+
+
+# [function] to save workspace
+def save_workspace(folder):
+    
+    # [clear] old backup
+    if os.path.exists(folder):
+      shutil.rmtree(folder)
+    os.makedirs(folder)
+    
+    ignored = {"In", "Out", "get_ipython", "exit", "quit", "open", "folder"}
+    
+    for name, val in globals().copy().items():
+      if (
+          not name.startswith('_')
+          and not name.startswith('temp')
+          and not isinstance(val, (types.ModuleType, types.FunctionType, type))
+          and name not in ignored
+      ):
+        try:
+          with open(os.path.join(folder, f"{name}.pkl"), "wb") as f:
+            pickle.dump(val, f)
+        except (pickle.PicklingError, TypeError, AttributeError):
+          continue
 
 
 # %% REVUB.2) Classify HPPs
@@ -2499,8 +2528,8 @@ with warnings.catch_warnings():
             CF_hydro_STOR_hourly[:,:,HPP] = (P_STOR_hydro_stable_hourly[:,:,HPP] + P_STOR_hydro_flexible_hourly[:,:,HPP])/(P_r_turb[HPP])
             
             # [calculate] whether hydropower/turbine flow capacity is maxed out to determine regime
-            temp_maxed_out_BAL[:,:,HPP] = np.logical_or((Q_in_RoR_hourly[:,:,HPP] > Q_max_turb[HPP] - Q_BAL_stable_hourly[:,:,HPP] - Q_BAL_flexible_hourly[:,:,HPP]), CF_hydro_BAL_hourly[:,:,HPP] >= 1).astype(int)
-            temp_maxed_out_STOR[:,:,HPP] = np.logical_or((Q_in_RoR_hourly[:,:,HPP] > Q_max_turb[HPP] - Q_STOR_stable_hourly[:,:,HPP] - Q_STOR_flexible_hourly[:,:,HPP]), CF_hydro_STOR_hourly[:,:,HPP] >= 1).astype(int)
+            cat_maxed_out_BAL[:,:,HPP] = np.logical_or((Q_in_RoR_hourly[:,:,HPP] > Q_max_turb[HPP] - Q_BAL_stable_hourly[:,:,HPP] - Q_BAL_flexible_hourly[:,:,HPP]), CF_hydro_BAL_hourly[:,:,HPP] >= 1).astype(int)
+            cat_maxed_out_STOR[:,:,HPP] = np.logical_or((Q_in_RoR_hourly[:,:,HPP] > Q_max_turb[HPP] - Q_STOR_stable_hourly[:,:,HPP] - Q_STOR_flexible_hourly[:,:,HPP]), CF_hydro_STOR_hourly[:,:,HPP] >= 1).astype(int)
             
         # [loop] across all simulation years
         for y in range(len(simulation_years)):
@@ -2559,22 +2588,22 @@ with warnings.catch_warnings():
                     hydro_STOR_curtailment_factor_monthly[m,y,HPP] = np.nanmin(hydro_STOR_curtailment_factor_hourly[int(np.sum(days_year[range(m),y])*hrs_day) : int(np.sum(days_year[range(m+1),y])*hrs_day),y,HPP])
                     
                     # [calculate] monthly regime of hydropower flexibility (-1 = curtailed, 0 = flexibility, 0.5 = periodic saturation, 1 = full saturation, 1.5 = flexibility + pumping, 2 = periodic saturation + pumping)
-                    temp_maxed_out_BAL_monthly[m,y,HPP] = np.mean(temp_maxed_out_BAL[int(positions[m,y]):int(positions[m+1,y]),y,HPP])
+                    cat_maxed_out_BAL_monthly[m,y,HPP] = np.mean(cat_maxed_out_BAL[int(positions[m,y]):int(positions[m+1,y]),y,HPP])
                     if hydro_BAL_curtailment_factor_monthly[m,y,HPP] == 0:
-                        temp_maxed_out_BAL_monthly[m,y,HPP] = -1
-                    if temp_maxed_out_BAL_monthly[m,y,HPP] > 0 and temp_maxed_out_BAL_monthly[m,y,HPP] < 1:
-                        temp_maxed_out_BAL_monthly[m,y,HPP] = 0.5
+                        cat_maxed_out_BAL_monthly[m,y,HPP] = -1
+                    if cat_maxed_out_BAL_monthly[m,y,HPP] > 0 and cat_maxed_out_BAL_monthly[m,y,HPP] < 1:
+                        cat_maxed_out_BAL_monthly[m,y,HPP] = 0.5
                         
-                    temp_maxed_out_STOR_monthly[m,y,HPP] = np.mean(temp_maxed_out_STOR[int(positions[m,y]):int(positions[m+1,y]),y,HPP])
+                    cat_maxed_out_STOR_monthly[m,y,HPP] = np.mean(cat_maxed_out_STOR[int(positions[m,y]):int(positions[m+1,y]),y,HPP])
                     if hydro_STOR_curtailment_factor_monthly[m,y,HPP] == 0:
-                        temp_maxed_out_STOR_monthly[m,y,HPP] = -1
-                    if temp_maxed_out_STOR_monthly[m,y,HPP] > 0 and temp_maxed_out_STOR_monthly[m,y,HPP] < 1:
-                        temp_maxed_out_STOR_monthly[m,y,HPP] = 0.5
+                        cat_maxed_out_STOR_monthly[m,y,HPP] = -1
+                    if cat_maxed_out_STOR_monthly[m,y,HPP] > 0 and cat_maxed_out_STOR_monthly[m,y,HPP] < 1:
+                        cat_maxed_out_STOR_monthly[m,y,HPP] = 0.5
                     if E_hydro_STOR_pump_bymonth[m,y,HPP] > 0:
-                        if temp_maxed_out_STOR_monthly[m,y,HPP] == 0.5:
-                            temp_maxed_out_STOR_monthly[m,y,HPP] = 2
-                        elif temp_maxed_out_STOR_monthly[m,y,HPP] == 0:
-                            temp_maxed_out_STOR_monthly[m,y,HPP] = 1.5
+                        if cat_maxed_out_STOR_monthly[m,y,HPP] == 0.5:
+                            cat_maxed_out_STOR_monthly[m,y,HPP] = 2
+                        elif cat_maxed_out_STOR_monthly[m,y,HPP] == 0:
+                            cat_maxed_out_STOR_monthly[m,y,HPP] = 1.5
                     
                     # [calculate] ELCC by month (MWh/h)
                     if np.nansum(L_followed_BAL_hourly[int(positions[m,y]):int(positions[m+1,y]),y,HPP]) > 0:
@@ -2676,3 +2705,31 @@ print('simulation finished')
 
 time_end = time.time()
 print("time taken:", round((time_end - time_start), 3), "s")
+
+
+# %% REVUB.5) Saving workspace and control file
+
+# [set] intermediate output folder
+export_path = path_outputs + '\\' + run_identifier + '\\' + 'intermediate'
+if not os.path.exists(export_path):
+    os.makedirs(export_path)
+
+# [save] workspace
+save_workspace(export_path)
+
+# [change] working directory
+os.chdir('..')
+
+# [load] the original control file
+wb = load_workbook(filename_parameters)
+
+# [define] the names of the sheets to copy
+sheets_to_keep = ["Paths", "Hydropower plant parameters", "General parameters"]
+
+# [loop] through all sheet names to keep the selected ones
+for sheet_name in wb.sheetnames:
+    if sheet_name not in sheets_to_keep:
+        del wb[sheet_name]
+
+# [save] copy as new file
+wb.save(export_path + '\\_copy_control_file.xlsx')
