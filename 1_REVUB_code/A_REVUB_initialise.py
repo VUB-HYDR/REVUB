@@ -15,13 +15,15 @@ Created on Thu Jan 16 08:35:12 2020
 
 import numpy as np
 import pandas as pd
-import numbers as nb
+import os
+import runpy
+from pathlib import Path
 
 
 # %% pre.0) Read Excel files with inputs
 
 print('')
-print('> Processing input data files')
+print('Processing input data files')
 
 filename_parameters = 'control_file.xlsx'
 
@@ -35,15 +37,15 @@ path_inputs = parameters_path_values[np.where(parameters_path_list == 'path_inpu
 path_outputs = parameters_path_values[np.where(parameters_path_list == 'path_outputs', True, False)][0].astype(str)
 
 # [parse] filename of Excel sheets with collected data
-filename_bathymetry = path_inputs + '\data_bathymetry.xlsx'
-filename_CF_solar = path_inputs + '\data_CF_solar.xlsx'
-filename_CF_wind = path_inputs + '\data_CF_wind.xlsx'
-filename_efficiency = path_inputs + '\data_efficiency.xlsx'
-filename_evaporation = path_inputs + '\data_evaporation.xlsx'
-filename_precipitation = path_inputs + '\data_precipitation.xlsx'
-filename_inflow = path_inputs + '\data_inflow.xlsx'
-filename_outflow_prescribed = path_inputs + '\data_outflow_prescribed.xlsx'
-filename_load = path_inputs + '\data_load.xlsx'
+filename_bathymetry = path_inputs + '\\data_bathymetry.xlsx'
+filename_CF_solar = path_inputs + '\\data_CF_solar.xlsx'
+filename_CF_wind = path_inputs + '\\data_CF_wind.xlsx'
+filename_efficiency = path_inputs + '\\data_efficiency.xlsx'
+filename_evaporation = path_inputs + '\\data_evaporation.xlsx'
+filename_precipitation = path_inputs + '\\data_precipitation.xlsx'
+filename_inflow = path_inputs + '\\data_inflow.xlsx'
+filename_outflow_prescribed = path_inputs + '\\data_outflow_prescribed.xlsx'
+filename_load = path_inputs + '\\data_load.xlsx'
 
 
 # [load] general simulation parameters
@@ -545,8 +547,31 @@ for n in range(len(HPP_name)):
         if np.max(calibrate_flowrate[:,n][np.where(calibrate_efficiency[:,n] == 0)]) > 0:
             print('Error in turbine efficiency curve for', HPP_name[n], ': zero efficiency for nonzero loading detected; revise before re-running')
             raise SystemExit
-        
-print('data initialisation finished')
+     
+print('')
+print('Data initialisation finished')
 
 for HPP in range(HPP_number):
-    print('initialised', HPP + 1, '/', HPP_number, ':', HPP_name[HPP])
+    print('Initialised', HPP + 1, '/', HPP_number, ':', HPP_name[HPP])
+
+print('')
+
+    
+# %% pre.8) Continue with script B
+
+# [ask] user to continue
+while True:
+    user_input = input("Run the simulation? (y = yes; n = no): ")
+    if user_input.lower() == "y":
+        print("Continuing...")
+        break
+    elif user_input.lower() == "n":
+        print("Exiting...")
+        raise SystemExit
+    else:
+        print("Invalid input. Please enter y/n.")
+ 
+# [run] next file
+code_path = os.getcwd() + '\\B_REVUB_main_code.py'
+result_namespace = runpy.run_path(str(code_path), init_globals = globals())
+globals().update(result_namespace)

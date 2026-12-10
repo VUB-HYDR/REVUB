@@ -15,12 +15,10 @@ Created on Tue Jan 21 16:43:56 2020
 
 import numpy as np
 import pandas as pd
-import numbers as nb
 import matplotlib.pyplot as plt
 import numpy.matlib
 import warnings
 warnings.filterwarnings(action = 'ignore', message = 'Mean of empty slice')
-from matplotlib.ticker import PercentFormatter
 
 print('')
 

@@ -14,8 +14,6 @@ Created on Thu Jan 16 12:12:57 2020
 # All equation, section &c. numbers refer to the REVUB manual.
 
 import numpy as np
-import pandas as pd
-import numbers as nb
 import warnings
 import time
 time_start = time.time()
