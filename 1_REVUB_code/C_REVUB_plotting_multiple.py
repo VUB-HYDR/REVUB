@@ -279,7 +279,7 @@ if option_storage == 1 and np.min(STOR_break[plot_HPP_multiple]) == 0:
     plt.bar(np.array(range(len(simulation_years))), E_generated_STOR_bymonth_sum[7], bottom = np.sum(E_generated_STOR_bymonth_sum[0:7], axis = 0), label = 'Curtailed/exports', color = colour_curtailed)
     plt.bar(np.array(range(len(simulation_years))), -1*np.nansum(np.sum(E_hydro_STOR_pump_bymonth[:,:,plot_HPP_multiple], axis = 0), axis = 1), label = 'Stored', color = colour_hydro_pumped)
     plt.plot(np.array(range(len(simulation_years))), np.sum(E_total_bymonth, axis = 0), label = 'Total load', color = 'black', linewidth = 3)
-    if plot_ELCC_line_multiple == 1: plt.plot(np.array(range(len(simulation_years))), np.sum(ELCC_STOR_yearly[:,plot_HPP_multiple], axis = 1)/10**3, label = 'ELCC$_{tot}$', color = 'black', linestyle = '--', linewidth = 3)
+    if plot_ELCC_line_multiple == 1: plt.plot(np.array(range(len(simulation_years))), np.nansum(ELCC_STOR_yearly[:,plot_HPP_multiple], axis = 1)/10**3, label = 'ELCC$_{tot}$', color = 'black', linestyle = '--', linewidth = 3)
     plt.plot(np.array(range(len(simulation_years))), np.zeros(len(simulation_years)), color = 'black', linewidth = 1)
     plt.legend(loc = 'center left', bbox_to_anchor = (1, 0.5))
     plt.xticks(np.array(range(len(simulation_years))), np.array(range(len(simulation_years))) + 1)
@@ -355,7 +355,7 @@ for r in range(plot_ramping_range):
         for HPP in range(HPP_number):
             
             # [skip] iteration in case plant not operated flexibly
-            if HPP_category[HPP] == 'RoR':
+            if HPP_category[plot_HPP] == 'RoR':
                 continue
             
             # [calculate] difference between successive time steps with distance r
@@ -444,7 +444,7 @@ if option_storage == 1 and np.min(STOR_break[plot_HPP_multiple]) == 0:
             for HPP in range(HPP_number):
                 
                 # [skip] iteration in case plant not operated flexibly
-                if HPP_category[HPP] == 'RoR':
+                if HPP_category[plot_HPP] == 'RoR':
                     continue
                 
                 # [calculate] difference between successive time steps with distance r
@@ -515,54 +515,54 @@ if tables_on_multiple == 1 and calibration_only == 0:
     # [parse] stable hydropower component (MW)
     with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer:
         pd.DataFrame(np.nansum(P_BAL_hydro_stable_hourly[:,:,plot_HPP_multiple], axis = 2)).to_excel(writer, sheet_name = "total hydro_stable (MW) BAL", index = False, header = False)
-    if STOR_break[HPP] == 0:
+    if option_storage == 0:
         with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer:
             pd.DataFrame(np.nansum(P_STOR_hydro_stable_hourly[:,:,plot_HPP_multiple], axis = 2)).to_excel(writer, sheet_name = "total hydro_stable (MW) STOR", index = False, header = False)
         
     # [parse] flexible hydropower component (MW)
     with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer: 
         pd.DataFrame(np.nansum(P_BAL_hydro_flexible_hourly[:,:,plot_HPP_multiple], axis = 2)).to_excel(writer, sheet_name = "total hydro_flexible (MW) BAL", index = False, header = False)
-    if STOR_break[HPP] == 0:
+    if option_storage == 0:
         with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer:
             pd.DataFrame(np.nansum(P_STOR_hydro_flexible_hourly[:,:,plot_HPP_multiple], axis = 2)).to_excel(writer, sheet_name = "total hydro_flexible (MW) STOR", index = False, header = False)
     
     # [parse] solar component (MW)
     with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer: 
         pd.DataFrame(np.nansum(P_BAL_solar_hourly[:,:,plot_HPP_multiple], axis = 2)).to_excel(writer, sheet_name = "total solar (MW) BAL", index = False, header = False)
-    if STOR_break[HPP] == 0:
+    if option_storage == 0:
         with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer:
             pd.DataFrame(np.nansum(P_STOR_solar_hourly[:,:,plot_HPP_multiple], axis = 2)).to_excel(writer, sheet_name = "total solar (MW) STOR", index = False, header = False)
     
     # [parse] wind component (MW)
     with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer: 
         pd.DataFrame(np.nansum(P_BAL_wind_hourly[:,:,plot_HPP_multiple], axis = 2)).to_excel(writer, sheet_name = "total wind (MW) BAL", index = False, header = False)
-    if STOR_break[HPP] == 0:
+    if option_storage == 0:
         with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer:
             pd.DataFrame(np.nansum(P_STOR_wind_hourly[:,:,plot_HPP_multiple], axis = 2)).to_excel(writer, sheet_name = "total wind (MW) STOR", index = False, header = False)
     
     # [parse] thermal/imports component (MW)
     with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer: 
         pd.DataFrame(P_BAL_thermal_hourly[:,:]).to_excel(writer, sheet_name = "thermal or imports (MW) BAL", index = False, header = False)
-    if STOR_break[HPP] == 0:
+    if option_storage == 0:
         with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer:
             pd.DataFrame(P_STOR_thermal_hourly[:,:]).to_excel(writer, sheet_name = "thermal or imports (MW) STOR", index = False, header = False)
     
     # [parse] unsatisfied component (MW)
     with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer: 
         pd.DataFrame(P_BAL_unsatisfied_hourly[:,:]).to_excel(writer, sheet_name = "unsatisfied (MW) BAL", index = False, header = False)
-    if STOR_break[HPP] == 0:
+    if option_storage == 0:
         with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer:
             pd.DataFrame(P_STOR_unsatisfied_hourly[:,:]).to_excel(writer, sheet_name = "unsatisfied (MW) STOR", index = False, header = False)
     
     # [parse] curtailed/export component (MW)
     with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer: 
         pd.DataFrame(P_BAL_curtailed_hourly[:,:]).to_excel(writer, sheet_name = "curtailed or exports (MW) BAL", index = False, header = False)
-    if STOR_break[HPP] == 0:
+    if option_storage == 0:
         with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer:
             pd.DataFrame(P_STOR_curtailed_hourly[:,:]).to_excel(writer, sheet_name = "curtailed or exports (MW) STOR", index = False, header = False)
     
     # [parse] pumped component (MW)
-    if STOR_break[HPP] == 0:
+    if option_storage == 0:
         with pd.ExcelWriter(output_filename_multiple, engine = "openpyxl", mode = "a") as writer:
             pd.DataFrame(np.sum(P_STOR_pump_hourly[:,:,plot_HPP_multiple], axis = 2)).to_excel(writer, sheet_name = "total pumped (MW) STOR", index = False, header = False)
     
