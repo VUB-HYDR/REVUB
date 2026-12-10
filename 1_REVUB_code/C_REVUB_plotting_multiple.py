@@ -355,7 +355,7 @@ for r in range(plot_ramping_range):
         for HPP in range(HPP_number):
             
             # [skip] iteration in case plant not operated flexibly
-            if HPP_category[plot_HPP] == 'RoR':
+            if HPP_category[HPP] == 'RoR':
                 continue
             
             # [calculate] difference between successive time steps with distance r
@@ -444,7 +444,7 @@ if option_storage == 1 and np.min(STOR_break[plot_HPP_multiple]) == 0:
             for HPP in range(HPP_number):
                 
                 # [skip] iteration in case plant not operated flexibly
-                if HPP_category[plot_HPP] == 'RoR':
+                if HPP_category[HPP] == 'RoR':
                     continue
                 
                 # [calculate] difference between successive time steps with distance r
