@@ -26,13 +26,13 @@ The most recent version of the REVUB model was written for Python 3.13.
 
 The [envs](https://github.com/VUB-HYDR/REVUB/tree/master/envs) folder contains a .yaml configuration file to install the needed packages to run the latest REVUB release.
 
-Install the environment as follows:
+To install the environment, carry out the following steps:
 * Download the .yaml configuration file into a local folder.
 * Navigate to that folder in an Anaconda Prompt or terminal:
 ``` bash
 cd [path to the folder containing environment.yaml]
 ```
-* Install the environment (if not already done):
+* Install the environment:
 ``` bash
 conda env create -f environment.yaml
 ```
@@ -42,6 +42,7 @@ conda env create -f environment.yaml
 A [training dataset](https://github.com/VUB-HYDR/REVUB/tree/master/4_Training), allowing the user to set up a REVUB simulation from scratch, learn how to set up input data, and become acquainted with simulation control, is available in English (EN) and Spanish (ES).
 
 Any REVUB run is controlled by a "control file" in Excel (*control_file.xlsx*) where the user controls overall modelling parameters, and reads in several Excel files with tabulated time series and other data (*data_xxx.xlsx*) from the [inputs](https://github.com/VUB-HYDR/REVUB/tree/master/inputs) folder. 
+
 Assuming the required data input has been duly collected into the required spreadsheets (see the training dataset), REVUB is run as follows:
 
 * Make sure to have a local clone/copy of this repository.
@@ -61,29 +62,29 @@ python revub_visualise.py
 
 # 4. Code structure
 
-The code is divided into four scripts [located here](https://github.com/VUB-HYDR/REVUB/tree/master/1_REVUB_code): one for initialisation (A), one containing the core code (B), and two for plotting (C). 
+The REVUB code is divided into four scripts [located here](https://github.com/VUB-HYDR/REVUB/tree/master/1_REVUB_code): one for initialisation (A), one containing the core code (B), and two for plotting (C). 
 For a detailed explanation of the purpose of each file and the equations solved by the core code, the user is referred to the Manual.
 The commands shown in the section above activate these scripts: first scripts A-B to produce all results, and thereafter script C to extract principal outputs and visualisations. 
 
 ### Scripts
 
-* **A_REVUB_initialise**
+#### **A_REVUB_initialise**
 
 This script initialises the data needed for a simulation to run.
 
-* **B_REVUB_main_code**
+#### **B_REVUB_main_code**
 
 This script runs the actual REVUB model simulation and optimisation.
 
 At the end of this script, a new folder is created for the run in question in the [outputs](https://github.com/VUB-HYDR/REVUB/tree/master/outputs) directory. All principal model output is saved into a separate subfolder named "intermediate". 
  
-* **C_REVUB_plotting_individual**
+#### **C_REVUB_plotting_individual**
 
 This script produces figure and table outputs in the run-specific folder in the [outputs](https://github.com/VUB-HYDR/REVUB/tree/master/outputs) directory for the individually simulated plants, chosen by the user from the control file.
 
 The figures include various time series and statistical charts on - among other things - reservoir dynamics (drawdown and refilling) without and with hydro-VRE hybridisation, electricity generation of the hydro-VRE complex from hourly to seasonal and multianual scales, and the corresponding hydropower plant operation (rule curves, turbine activity, mode of operation).
 
-* **C_REVUB_plotting_multiple**
+#### **C_REVUB_plotting_multiple**
 
 This script produces figure and table outputs in the run-specific folder in the [outputs](https://github.com/VUB-HYDR/REVUB/tree/master/outputs) folder of the overall power mix of a given region/country/grid. 
 
