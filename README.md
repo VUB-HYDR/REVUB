@@ -26,41 +26,66 @@ The most recent version of the REVUB model was written for Python 3.13.
 
 The [envs](https://github.com/VUB-HYDR/REVUB/tree/master/envs) folder contains a .yaml configuration file to install the needed packages to run the latest REVUB release.
 
+Install the environment as follows:
+* Download the .yaml configuration file into a local folder.
+* Navigate to that folder in an Anaconda Prompt or terminal:
+``` bash
+cd [path to the folder containing environment.yaml]
+```
+* Install the environment (if not already done):
+``` bash
+conda env create -f environment.yaml
+```
+
+# 3. Running REVUB
+
 A [training dataset](https://github.com/VUB-HYDR/REVUB/tree/master/4_Training), allowing the user to set up a REVUB simulation from scratch, learn how to set up input data, and become acquainted with simulation control, is available in English (EN) and Spanish (ES).
 
-# 3. Tool's structure
+Any REVUB run is controlled by a "control file" in Excel (*control_file.xlsx*) where the user controls overall modelling parameters, and reads in several Excel files with tabulated time series and other data (*data_xxx.xlsx*) from the [inputs](https://github.com/VUB-HYDR/REVUB/tree/master/inputs) folder. 
+Assuming the required data input has been duly collected into the required spreadsheets (see the training dataset), REVUB is run as follows:
+
+* Make sure to have a local clone/copy of this repository.
+* Navitage to the repository folder in an Anaconda Prompt or terminal, and activate the environment:
+``` bash
+cd [path to the repository folder]
+conda activate revub
+```
+* Run REVUB with the following command (and follow the instructions):
+``` bash
+python revub.py
+```
+* Once the model has finished, the user can extract results and visualisations (according to preferences set in the control file) using the following command:
+``` bash
+python revub_visualise.py
+```
+
+# 4. Code structure
+
+The code is divided into four scripts [located here](https://github.com/VUB-HYDR/REVUB/tree/master/1_REVUB_code): one for initialisation (A), one containing the core code (B), and two for plotting (C). 
+For a detailed explanation of the purpose of each file and the equations solved by the core code, the user is referred to the Manual.
+The commands shown in the section above activate these scripts: first scripts A-B to produce all results, and thereafter script C to extract principal outputs and visualisations. 
 
 ### Scripts
-The code is divided into [four scripts](https://github.com/VUB-HYDR/REVUB/tree/master/1_REVUB_code): one for initialisation (A), one containing the core code (B), and two for plotting (C). For a detailed explanation of the purpose of each file and the equations solved by the core code, the user is referred to the Manual. The files are always run in sequence A-B-C.
 
 * **A_REVUB_initialise**
 
 This script initialises the data needed for a simulation to run.
 
-The script is controlled by a "control file" in Excel (*control_file.xlsx*) where the user controls overall modelling parameters, and reads in several Excel files with tabulated time series and other data (*data_xxx.xlsx*) from the [inputs](https://github.com/VUB-HYDR/REVUB/tree/master/inputs) folder. 
-
-In the training dataset, the user learns how to work with these files.
-
-An [auxiliary script](https://github.com/VUB-HYDR/REVUB/tree/master/2_Auxiliary_script) is available to convert common non-hourly data formats into (pseudo)-hourly time series required for the *data_xxx.xlsx* files.
-
 * **B_REVUB_main_code**
 
 This script runs the actual REVUB model simulation and optimisation.
 
-In the training dataset, the user learns how to run this code after having successfully initialised a simulation.
+At the end of this script, a new folder is created for the run in question in the [outputs](https://github.com/VUB-HYDR/REVUB/tree/master/outputs) directory. All principal model output is saved into a separate subfolder named "intermediate". 
  
 * **C_REVUB_plotting_individual**
 
-This script produces figure and table outputs in the [outputs](https://github.com/VUB-HYDR/REVUB/tree/master/outputs) folder for the individually simulated plants, chosen by the user from the control file.
+This script produces figure and table outputs in the run-specific folder in the [outputs](https://github.com/VUB-HYDR/REVUB/tree/master/outputs) directory for the individually simulated plants, chosen by the user from the control file.
 
 The figures include various time series and statistical charts on - among other things - reservoir dynamics (drawdown and refilling) without and with hydro-VRE hybridisation, electricity generation of the hydro-VRE complex from hourly to seasonal and multianual scales, and the corresponding hydropower plant operation (rule curves, turbine activity, mode of operation).
 
-In the training dataset, the user learns how to produce meaningful figures using this script after having successfully run a simulation.
-
-
 * **C_REVUB_plotting_multiple**
 
-This script produces figure and table outputs in the [outputs](https://github.com/VUB-HYDR/REVUB/tree/master/outputs) folder of the overall power mix of a given region/country/grid. 
+This script produces figure and table outputs in the run-specific folder in the [outputs](https://github.com/VUB-HYDR/REVUB/tree/master/outputs) folder of the overall power mix of a given region/country/grid. 
 
 For a user-defined ensemble of the simulated plants, which the user can set in the control file, the script aggregates overall hydro-solar-wind power generation from this ensemble at hourly, seasonal and multiannual time scales, and compares it to a user-set overall hourly power demand curve (representing overall demand in the country/region/grid). 
 
@@ -68,7 +93,15 @@ The difference between hydro-VRE and this overall demand is assumed to be covere
 
 The script also provides statistics on ramping needs of hydropower plants and other flexible sources under the investigated scenarios.
 
+
+### Auxiliary code
+
+To assist the data preparation phase, an [auxiliary script](https://github.com/VUB-HYDR/REVUB/tree/master/2_Auxiliary_script) is available to convert common non-hourly data formats into (pseudo)-hourly time series required for the *data_xxx.xlsx* files.
+
+
 ## Versions
+Version 2.0.1 - in preparation
+
 Version 2.0.0 - November 2026
 
 Version 1.2.1 - August 2026
