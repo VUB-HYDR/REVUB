@@ -20,12 +20,19 @@ import numpy.matlib
 import warnings
 warnings.filterwarnings(action = 'ignore', message = 'Mean of empty slice')
 
+
+# %% output_multiple.i) obtain relevant parameters
+
 print('')
 
 # [check] whether simulation results available
 if calibration_only == 1:
     print('Error: No dispatch simulation results available; disable calibration-only mode by setting calibration_only = 0')
     raise SystemExit
+
+# [load] plotting parameters
+parameters_plotting_multiple_list = np.array(parameters_plotting_multiple[0][0:].tolist())
+parameters_plotting_multiple_values = np.array(parameters_plotting_multiple)[0:,1:]
 
 # [set by user] select hydropower plant (by name) and year (starting count at one) for which to display results
 plot_HPP_name_multiple = parameters_plotting_multiple_values[np.where(parameters_plotting_multiple_list == 'plot_HPP_multiple', True, False)][0]
@@ -70,8 +77,8 @@ if choose_demand_type == 1:
     else:
         P_total_hourly = P_total_av_series*L_norm[:,:,np.where(np.array(HPP_name_data_load) == L_norm_HPP)[0][0]]
     
-    
-##### CALCULATE NEEDED NON-HYDRO CONTRIBUTION TO FLEXIBILITY #####
+
+# %% output_multiple.ii) calculate non-hydro flexibility needs
 
 # [calculate] non-hydro-solar-wind (thermal) power contribution (difference between total and hydro-solar-wind)
 P_BAL_thermal_hourly = P_total_hourly - np.nansum(P_BAL_hydro_stable_hourly[:,:,plot_HPP_multiple] + P_BAL_hydro_flexible_hourly[:,:,plot_HPP_multiple] + P_BAL_wind_hourly[:,:,plot_HPP_multiple] + P_BAL_solar_hourly[:,:,plot_HPP_multiple] + P_BAL_hydro_RoR_hourly[:,:,plot_HPP_multiple], axis = 2)
@@ -141,6 +148,8 @@ for y in range(len(simulation_years)):
         E_curtailed_STOR_bymonth[m,y] = 10**(-3)*np.sum(P_STOR_curtailed_hourly[int(positions[m,y]):int(positions[m+1,y]),y])
 
 
+# %% Figure (total) 1-3
+
 # [read] vector with hours in each year
 hrs_year = range(int(hrs_byyear[plot_year_multiple]))
 
@@ -168,17 +177,6 @@ days_bymonth_byyear_axis = (np.transpose(days_bymonth_byyear[:,:,plot_year_multi
 days_bymonth_byyear_axis = numpy.append(days_bymonth_byyear_axis, 'NextYear')
 days_bymonth_byyear_axis = list(filter(None, days_bymonth_byyear_axis))
 
-# [colours] for plotting
-colour_hydro_stable = np.array([55, 126, 184]) / 255
-colour_hydro_flexible = np.array([106, 226, 207]) / 255
-colour_solar = np.array([255, 255, 51]) / 255
-colour_wind = np.array([77, 175, 74]) / 255
-colour_hydro_RoR = np.array([158, 202, 225]) / 255
-colour_hydro_pumped = np.array([77, 191, 237]) / 255
-colour_thermal = np.array([75, 75, 75]) / 255
-colour_unsatisfied = np.array([220, 138, 138]) / 255
-colour_curtailed = np.array([200, 200, 200]) / 255
-
 
 # [figure] (cf. Fig. S4a, S9a)
 # [plot] average monthly power mix in user-selected year
@@ -192,7 +190,7 @@ plt.legend(loc = 'center left', bbox_to_anchor = (1, 0.5))
 plt.xticks(np.array(range(months_yr)), months_names_full, rotation = 'vertical')
 plt.ylabel('Power generation (MWh/h)')
 plt.title('Monthly power generation (selected year #' + str(plot_year_multiple + 1) + ', BAL)')
-plt.savefig(path_results + '\\' + "Total_Fig1.png", dpi = 300, bbox_inches = 'tight')
+plt.savefig(path_results + '\\' + 'Total_Fig1_' + 'y' + str(plot_year_multiple + 1) + '.png', dpi = 300, bbox_inches = 'tight')
 print('> Saving Figure 1 (multiple)')
 
 
@@ -216,7 +214,7 @@ plt.xlabel('year')
 plt.ylabel('Power generation (GWh/year)')
 plt.ylim([0, np.nanmax(np.sum(E_generated_BAL_bymonth_sum, axis = 0))*1.1])
 plt.title('Multiannual generation (BAL)')
-plt.savefig(path_results + '\\' + "Total_Fig2.png", dpi = 300, bbox_inches = 'tight')
+plt.savefig(path_results + '\\' + 'Total_Fig2.png', dpi = 300, bbox_inches = 'tight')
 print('> Saving Figure 2 (multiple)')
 
 
@@ -234,7 +232,7 @@ plt.ylim([0, np.nanmax(np.sum(area_mix_full, axis = 0)*1.1)])
 plt.xlabel('Day of the year')
 plt.ylabel('Power generation (MWh/h)')
 plt.title('Daily generation & load profiles (BAL)')
-plt.savefig(path_results + '\\' + "Total_Fig3.png", dpi = 300, bbox_inches = 'tight')
+plt.savefig(path_results + '\\' + 'Total_Fig3_' + 'y' + str(plot_year_multiple + 1) + 'm' + str(plot_month_multiple) + 'd' + str(plot_day_month_multiple) + '_' + str(plot_num_days_multiple) + 'days.png', dpi = 300, bbox_inches = 'tight')
 print('> Saving Figure 3 (multiple)')
 
 
@@ -255,7 +253,7 @@ if option_storage == 1 and np.min(STOR_break[plot_HPP_multiple]) == 0:
     plt.xticks(np.array(range(months_yr)),months_names_full, rotation = 'vertical')
     plt.ylabel('Power generation (MWh/h)')
     plt.title('monthly power generation (selected year #' + str(plot_year_multiple + 1) + ', STOR)')
-    plt.savefig(path_results + '\\' + "Total_Fig1_b.png", dpi = 300, bbox_inches = 'tight')
+    plt.savefig(path_results + '\\' + 'Total_Fig1_' + 'y' + str(plot_year_multiple + 1) + '_b.png', dpi = 300, bbox_inches = 'tight')
     print('> Saving Figure 1b (multiple)')
     
     
@@ -301,11 +299,11 @@ if option_storage == 1 and np.min(STOR_break[plot_HPP_multiple]) == 0:
     plt.xlabel('Day of the year')
     plt.ylabel('Power generation (MWh/h)')
     plt.title('Daily generation & load profiles (STOR)')
-    plt.savefig(path_results + '\\' + "Total_Fig3_b.png", dpi = 300, bbox_inches = 'tight')
+    plt.savefig(path_results + '\\' + 'Total_Fig3_' + 'y' + str(plot_year_multiple + 1) + 'm' + str(plot_month_multiple) + 'd' + str(plot_day_month_multiple) + '_' + str(plot_num_days_multiple) + 'days_b.png', dpi = 300, bbox_inches = 'tight')
     print('> Saving Figure 3b (multiple)')
 
 
-##### CALCULATE NEEDED RAMPING FROM HYDRO AND NON-HYDRO #####
+# %% output_multiple.iii) Calculate hydro and non-hydro ramping needs
 
 # [import] range of hours for calculating ramping envelopes
 plot_ramping_range = int(parameters_plotting_multiple_values[:,0][np.where(parameters_plotting_multiple_list == 'plot_ramping_range', True, False)][0]) + 1
@@ -317,13 +315,6 @@ ramp_thermal_mean_upward_BAL = np.full([plot_ramping_range], np.nan)
 ramp_thermal_mean_downward_BAL = np.full([plot_ramping_range], np.nan)
 ramp_hydro_mean_upward_BAL = np.full([plot_ramping_range], np.nan)
 ramp_hydro_mean_downward_BAL = np.full([plot_ramping_range], np.nan)
-
-ramp_vector_thermal_STOR = np.full([int(np.max(positions)), plot_ramping_range], np.nan)
-ramp_vector_hydro_STOR = np.full([int(np.max(positions)), plot_ramping_range, HPP_number], np.nan)
-ramp_thermal_mean_upward_STOR = np.full([plot_ramping_range], np.nan)
-ramp_thermal_mean_downward_STOR = np.full([plot_ramping_range], np.nan)
-ramp_hydro_mean_upward_STOR = np.full([plot_ramping_range], np.nan)
-ramp_hydro_mean_downward_STOR = np.full([plot_ramping_range], np.nan)
 
 # [loop] across user-defined range of hours for thermal power
 for r in range(plot_ramping_range):
@@ -376,43 +367,17 @@ ramp_hydro_envelope_BAL_speed = np.full([2, plot_ramping_range], np.nan)
 ramp_thermal_envelope_BAL_speed = np.full([2, plot_ramping_range], np.nan)
 
 
-# [figure]
-# [plot] thermal and hydro ramping envelopes
-fig, (ax1, ax2) = plt.subplots(1,2)
-ax1.plot(range(plot_ramping_range), ramp_hydro_envelope_BAL[0,:], color = colour_hydro_flexible, linestyle = '--', label = ('hydro'))
-ax1.plot(range(plot_ramping_range), ramp_hydro_envelope_BAL[1,:], color = colour_hydro_flexible, linestyle = '--')
-ax1.plot(range(plot_ramping_range), ramp_thermal_envelope_BAL[0,:], color = colour_thermal, linestyle = '-.', label = ('thermal'))
-ax1.plot(range(plot_ramping_range), ramp_thermal_envelope_BAL[1,:], color = colour_thermal, linestyle = '-.')
-ax1.set_xlabel('Time (hours)')
-ax1.set_ylabel('Average ramping needs (MW)')
-
-# [loop] across hours to calculate relative ramping speed
-for r in range(1, plot_ramping_range):
-    ramp_hydro_envelope_BAL_speed[:, r] = ramp_hydro_envelope_BAL[:, r]/P_r_total_ramping_hydro_BAL/r
-    if choose_demand_type == 0:
-        ramp_thermal_envelope_BAL_speed[:, r] = ramp_thermal_envelope_BAL[:, r]/P_r_total_thermal/r
-    if choose_demand_type == 1:
-        ramp_thermal_envelope_BAL_speed[:, r] = ramp_thermal_envelope_BAL[:, r]/P_r_total_thermal_series[plot_year_multiple]/r
-        
-
-# [plot] thermal and hydro ramping envelopes per unit of time expressed as percentage of capacity
-ax2.plot(range(plot_ramping_range), ramp_hydro_envelope_BAL_speed[0,:], color = colour_hydro_flexible, linestyle = '--')
-ax2.plot(range(plot_ramping_range), ramp_hydro_envelope_BAL_speed[1,:], color = colour_hydro_flexible, linestyle = '--')
-ax2.plot(range(plot_ramping_range), ramp_thermal_envelope_BAL_speed[0,:], color = colour_thermal, linestyle = '-.')
-ax2.plot(range(plot_ramping_range), ramp_thermal_envelope_BAL_speed[1,:], color = colour_thermal, linestyle = '-.')
-ax2.set_xlabel('Time (hours)')
-ax2.set_ylabel('idem (in fraction of capacity/hr)')
-
-plt.suptitle('Ramping envelopes (year #' + str(plot_year_multiple + 1) + '), BAL')
-plt.figlegend(loc = 'lower center', ncol = 2, bbox_to_anchor = (0.55, -0.075))
-plt.tight_layout()
-plt.savefig(path_results + '\\' + "Total_Fig4.png", dpi = 300, bbox_inches = 'tight')
-print('> Saving Figure 4 (multiple)')
-
-
 # [check] if STOR scenario available
 if option_storage == 1 and np.min(STOR_break[plot_HPP_multiple]) == 0:
-    
+
+    # [preallocate] ramping needs
+    ramp_vector_thermal_STOR = np.full([int(np.max(positions)), plot_ramping_range], np.nan)
+    ramp_vector_hydro_STOR = np.full([int(np.max(positions)), plot_ramping_range, HPP_number], np.nan)
+    ramp_thermal_mean_upward_STOR = np.full([plot_ramping_range], np.nan)
+    ramp_thermal_mean_downward_STOR = np.full([plot_ramping_range], np.nan)
+    ramp_hydro_mean_upward_STOR = np.full([plot_ramping_range], np.nan)
+    ramp_hydro_mean_downward_STOR = np.full([plot_ramping_range], np.nan)
+
     # [loop] across user-defined range of hours for thermal power
     for r in range(plot_ramping_range):
         
@@ -463,6 +428,45 @@ if option_storage == 1 and np.min(STOR_break[plot_HPP_multiple]) == 0:
     ramp_thermal_envelope_STOR_speed = np.full([2, plot_ramping_range], np.nan)
 
 
+# %% Figure (total) 4
+
+# [figure]
+# [plot] thermal and hydro ramping envelopes
+fig, (ax1, ax2) = plt.subplots(1,2)
+ax1.plot(range(plot_ramping_range), ramp_hydro_envelope_BAL[0,:], color = colour_hydro_flexible, linestyle = '--', label = ('hydro'))
+ax1.plot(range(plot_ramping_range), ramp_hydro_envelope_BAL[1,:], color = colour_hydro_flexible, linestyle = '--')
+ax1.plot(range(plot_ramping_range), ramp_thermal_envelope_BAL[0,:], color = colour_thermal, linestyle = '-.', label = ('thermal'))
+ax1.plot(range(plot_ramping_range), ramp_thermal_envelope_BAL[1,:], color = colour_thermal, linestyle = '-.')
+ax1.set_xlabel('Time (hours)')
+ax1.set_ylabel('Average ramping needs (MW)')
+
+# [loop] across hours to calculate relative ramping speed
+for r in range(1, plot_ramping_range):
+    ramp_hydro_envelope_BAL_speed[:, r] = ramp_hydro_envelope_BAL[:, r]/P_r_total_ramping_hydro_BAL/r
+    if choose_demand_type == 0:
+        ramp_thermal_envelope_BAL_speed[:, r] = ramp_thermal_envelope_BAL[:, r]/P_r_total_thermal/r
+    if choose_demand_type == 1:
+        ramp_thermal_envelope_BAL_speed[:, r] = ramp_thermal_envelope_BAL[:, r]/P_r_total_thermal_series[plot_year_multiple]/r
+        
+
+# [plot] thermal and hydro ramping envelopes per unit of time expressed as percentage of capacity
+ax2.plot(range(plot_ramping_range), ramp_hydro_envelope_BAL_speed[0,:], color = colour_hydro_flexible, linestyle = '--')
+ax2.plot(range(plot_ramping_range), ramp_hydro_envelope_BAL_speed[1,:], color = colour_hydro_flexible, linestyle = '--')
+ax2.plot(range(plot_ramping_range), ramp_thermal_envelope_BAL_speed[0,:], color = colour_thermal, linestyle = '-.')
+ax2.plot(range(plot_ramping_range), ramp_thermal_envelope_BAL_speed[1,:], color = colour_thermal, linestyle = '-.')
+ax2.set_xlabel('Time (hours)')
+ax2.set_ylabel('idem (in fraction of capacity/hr)')
+
+plt.suptitle('Ramping envelopes (year #' + str(plot_year_multiple + 1) + '), BAL')
+plt.figlegend(loc = 'lower center', ncol = 2, bbox_to_anchor = (0.55, -0.075))
+plt.tight_layout()
+plt.savefig(path_results + '\\' + 'Total_Fig4_' + 'y' + str(plot_year_multiple + 1) + '.png', dpi = 300, bbox_inches = 'tight')
+print('> Saving Figure 4 (multiple)')
+
+
+# [check] if STOR scenario available
+if option_storage == 1 and np.min(STOR_break[plot_HPP_multiple]) == 0:
+    
     # [figure]
     # [plot] thermal and hydro ramping envelopes
     fig, (ax1, ax2) = plt.subplots(1,2)
@@ -489,10 +493,11 @@ if option_storage == 1 and np.min(STOR_break[plot_HPP_multiple]) == 0:
     plt.suptitle('Ramping envelopes (year #' + str(plot_year_multiple + 1) + '), STOR')
     plt.figlegend(loc = 'lower center', ncol = 2, bbox_to_anchor = (0.55, -0.075))
     plt.tight_layout()
-    plt.savefig(path_results + '\\' + "Total_Fig4b.png", dpi = 300, bbox_inches = 'tight')
+    plt.savefig(path_results + '\\' + 'Total_Fig4_' + 'y' + str(plot_year_multiple + 1) + '_b.png', dpi = 300, bbox_inches = 'tight')
     print('> Saving Figure 4b (multiple)')
 
 
+# %% Tables
 
 # [output] tables with time series
 if tables_on_multiple == 1 and calibration_only == 0:

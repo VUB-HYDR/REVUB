@@ -27,8 +27,8 @@ The most recent version of the REVUB model was written for Python 3.13.
 The [envs](https://github.com/VUB-HYDR/REVUB/tree/master/envs) folder contains a .yaml configuration file to install the needed packages to run the latest REVUB release.
 
 To install the environment, carry out the following steps:
-* Download the .yaml configuration file into a local folder.
-* Navigate to that folder in an Anaconda Prompt or terminal:
+* Make sure to have a local clone/copy of this repository.
+* Navigate to the folder with the .yaml configuration file in an Anaconda Prompt or terminal:
 ``` bash
 cd [path to the folder containing environment.yaml]
 ```
@@ -45,7 +45,6 @@ Any REVUB run is controlled by a "control file" in Excel (*control_file.xlsx*) w
 
 Assuming the required data input has been duly collected into the required spreadsheets (see the training dataset), REVUB is run as follows:
 
-* Make sure to have a local clone/copy of this repository.
 * Navitage to the repository folder in an Anaconda Prompt or terminal, and activate the environment:
 ``` bash
 cd [path to the repository folder]

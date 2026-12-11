@@ -24,6 +24,18 @@ import runpy
 print('')
 print('Processing input data files')
 
+# [load] general simulation parameters
+parameters_path_list = np.array(parameters_path[0][0:].tolist())
+parameters_path_values = np.array(parameters_path[1][0:].tolist())
+parameters_general_list = np.array(parameters_general[0][0:].tolist())
+parameters_general_values = np.array(parameters_general[1][0:].tolist())
+parameters_hydropower_list = np.array(parameters_hydropower[0][0:].tolist())
+parameters_hydropower_values = np.array(parameters_hydropower)[0:,2:]
+
+# [load] paths for inputs and outputs
+path_inputs = parameters_path_values[np.where(parameters_path_list == 'path_inputs', True, False)][0].astype(str)
+path_outputs = parameters_path_values[np.where(parameters_path_list == 'path_outputs', True, False)][0].astype(str)
+
 # [parse] filename of Excel sheets with collected data
 filename_bathymetry = path_inputs + '\\data_bathymetry.xlsx'
 filename_CF_solar = path_inputs + '\\data_CF_solar.xlsx'
@@ -34,15 +46,6 @@ filename_precipitation = path_inputs + '\\data_precipitation.xlsx'
 filename_inflow = path_inputs + '\\data_inflow.xlsx'
 filename_outflow_prescribed = path_inputs + '\\data_outflow_prescribed.xlsx'
 filename_load = path_inputs + '\\data_load.xlsx'
-
-
-# [load] general simulation parameters
-parameters_general_list = np.array(parameters_general[0][0:].tolist())
-parameters_general_values = np.array(parameters_general[1][0:].tolist())
-
-# [load] static hydropower plant parameters
-parameters_hydropower_list = np.array(parameters_hydropower[0][0:].tolist())
-parameters_hydropower_values = np.array(parameters_hydropower)[0:,2:]
 
 # [read] plant entries
 HPP_name_temp = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name', True, False)][0].astype(str)

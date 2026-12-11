@@ -18,6 +18,9 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import numpy.matlib
 
+
+# %% output_single.i) obtain relevant parameters
+
 print('')
 
 # [load] plotting parameters
@@ -35,6 +38,9 @@ plot_HPP = np.where(np.array(HPP_name) == plot_HPP_name)[0][0]
 months_names_full = np.array(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
 months_names_short = np.array(["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"])
 months_byyear = np.empty(shape = (months_yr,len(simulation_years)), dtype = 'object')
+
+
+# %% output_single.ii) activate figures and tables
 
 # [set by user] select which figures to produce (0 = no, 1 = yes)
 Figure1_on = int(parameters_plotting_single_values[:,0][np.where(parameters_plotting_single_list == 'Figure1_on', True, False)][0])
@@ -70,21 +76,11 @@ if HPP_category[plot_HPP] == 'RoR':
     Figure7_on = 0
     Figure9_on = 0
 
-# [colours] for plotting
-colour_nat = np.array([77, 175, 74]) / 255
-colour_CONV = np.array([55, 126, 184]) / 255
-colour_BAL = np.array([228, 26, 28]) / 255
-colour_STOR = np.array([255, 255, 51]) / 255
-colour_hydro_stable = np.array([55, 126, 184]) / 255
-colour_hydro_flexible = np.array([106, 226, 207]) / 255
-colour_solar = np.array([255, 255, 51]) / 255
-colour_wind = np.array([77, 175, 74]) / 255
-colour_hydro_RoR = np.array([158, 202, 225]) / 255
-colour_hydro_pumped = np.array([77, 191, 237]) / 255
-
 # [display] name of hydropower plant for which results are plotted
 print(HPP_name[plot_HPP])
 
+
+# %% Figure 1
 
 # [figure] (cf. Fig. S7)
 if Figure1_on == 1:
@@ -123,6 +119,8 @@ if Figure1_on == 1:
     print('> Saving Figure 1')
     plt.show
    
+
+# %% Figure 2
 
 # [calculate] frequency spectra of head time series   
 if Figure2_on == 1:
@@ -252,6 +250,8 @@ if Figure2_on == 1:
     plt.show
 
 
+# %% Figure 3
+
 # [figure]
 if Figure3_on == 1:
     
@@ -313,6 +313,8 @@ if Figure3_on == 1:
     plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig3.png', dpi = 300)
     plt.show
 
+
+# %% Figures 4-9
 
 # [plot] BAL and STOR scenario results, in case plant deemed suitable for flexibility
 if d_min[plot_HPP] != 1 and calibration_only == 0:
@@ -376,7 +378,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
             plt.xticks(np.array(range(months_yr)),months_names_full, rotation = 'vertical')
             plt.ylabel('Power generation (MWh/h)')
             plt.title('monthly power generation (selected year #' + str(plot_year + 1) + ', BAL)')
-            plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig4.png', dpi = 300, bbox_inches = 'tight')
+            plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig4_' + 'y' + str(plot_year + 1) + '.png', dpi = 300, bbox_inches = 'tight')
             print('> Saving Figure 4')
     
     
@@ -409,6 +411,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
             # [plot] power mix for selected days of selected month
             fig = plt.figure()
             area_mix_full = [P_BAL_hydro_stable_hourly[hrs_year,plot_year,plot_HPP], P_BAL_hydro_flexible_hourly[hrs_year,plot_year,plot_HPP], P_BAL_wind_hourly[hrs_year,plot_year,plot_HPP], P_BAL_solar_hourly[hrs_year,plot_year,plot_HPP], plot_RoR_part*P_BAL_hydro_RoR_hourly[hrs_year,plot_year,plot_HPP]]
+            labels_generation_BAL = ['Hydropower (stable)', 'Hydropower (flexible)', 'Wind power', 'Solar power', 'Hydropower (RoR)']
             plt.stackplot(np.array(hrs_year), area_mix_full, labels = labels_generation_BAL, colors = [colour_hydro_stable, colour_hydro_flexible, colour_wind, colour_solar, colour_hydro_RoR])
             if plot_ELCC_line == 1: plt.plot(np.array(hrs_year), L_followed_BAL_hourly[hrs_year,plot_year,plot_HPP], label = 'ELCC', color = 'black', linewidth = 3)
             plt.legend(loc = 'center left', bbox_to_anchor = (1, 0.5))
@@ -418,7 +421,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
             plt.xlabel('Day of the year')
             plt.ylabel('Power generation (MWh/h)')
             plt.title('Daily generation & load profiles (BAL)')
-            plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig6.png', dpi = 300, bbox_inches = 'tight')
+            plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig6_' + 'y' + str(plot_year + 1) + 'm' + str(plot_month) + 'd' + str(plot_day_month) + '_' + str(plot_num_days) + 'days.png', dpi = 300, bbox_inches = 'tight')
             print('> Saving Figure 6')
     
     
@@ -441,7 +444,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
                 plt.xticks(np.array(range(months_yr)),months_names_full, rotation = 'vertical')
                 plt.ylabel('Power generation (MWh/h)')
                 plt.title('monthly power generation (selected year #' + str(plot_year + 1) + ', STOR)')
-                plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig4_b.png', dpi = 300, bbox_inches = 'tight')
+                plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig4_' + 'y' + str(plot_year + 1) + '_b.png', dpi = 300, bbox_inches = 'tight')
                 print('> Saving Figure 4b')
         
         
@@ -474,6 +477,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
                 # [plot] power mix for selected days of selected month
                 fig = plt.figure()
                 area_mix_full = [P_STOR_hydro_stable_hourly[hrs_year,plot_year,plot_HPP], P_STOR_hydro_flexible_hourly[hrs_year,plot_year,plot_HPP], P_STOR_wind_hourly[hrs_year,plot_year,plot_HPP], P_STOR_solar_hourly[hrs_year,plot_year,plot_HPP], -1*P_STOR_pump_hourly[hrs_year,plot_year,plot_HPP]]
+                labels_generation_STOR = ['Hydropower (stable)', 'Hydropower (flexible)', 'Wind power', 'Solar power', 'Hydropower (RoR)']
                 plt.stackplot(np.array(hrs_year), area_mix_full, labels = labels_generation_STOR, colors = [colour_hydro_stable, colour_hydro_flexible, colour_wind, colour_solar, colour_hydro_pumped])
                 if plot_ELCC_line == 1: plt.plot(np.array(hrs_year), L_followed_STOR_hourly[hrs_year,plot_year,plot_HPP], label = 'ELCC', color = 'black', linewidth = 3)
                 plt.legend(loc = 'center left', bbox_to_anchor = (1, 0.5))
@@ -483,76 +487,79 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
                 plt.xlabel('Day of the year')
                 plt.ylabel('Power generation (MWh/h)')
                 plt.title('Daily generation & load profiles (STOR)')
-                plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig6_b.png', dpi = 300, bbox_inches = 'tight')
+                plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig6_' + 'y' + str(plot_year + 1) + 'm' + str(plot_month) + 'd' + str(plot_day_month) + '_' + str(plot_num_days) + 'days_b.png', dpi = 300, bbox_inches = 'tight')
                 print('> Saving Figure 6b')
     
     
-    # [preallocate] vectors for outflow rules
-    h_BAL_rules_stable_bymonth = np.zeros(shape = (months_yr,len(simulation_years)))
-    h_BAL_rules_total_bymonth = np.zeros(shape = (months_yr,len(simulation_years),int(np.max(days_year)),hrs_day))
-    Q_out_net_BAL_rules_stable_bymonth = np.full([months_yr,len(simulation_years)], np.nan)
-    Q_out_net_BAL_rules_total_bymonth = np.full([months_yr,len(simulation_years),int(np.max(days_year)),hrs_day], np.nan)
-    h_STOR_rules_stable_bymonth = np.zeros(shape = (months_yr,len(simulation_years)))
-    h_STOR_rules_total_bymonth = np.zeros(shape = (months_yr,len(simulation_years),int(np.max(days_year)),hrs_day))
-    Q_out_net_STOR_rules_stable_bymonth = np.full([months_yr,len(simulation_years)], np.nan)
-    Q_out_net_STOR_rules_total_bymonth = np.full([months_yr,len(simulation_years),int(np.max(days_year)),hrs_day], np.nan)
-    
-    
-    # [loop] across all simulation years to calculate release for each day, hour, month and year
-    for y in range(len(simulation_years)):
+    # [calculate] outflow rule parameters
+    if Figure7_on == 1:
         
-        # [loop] across all months in each year
+        # [preallocate] vectors for outflow rules
+        h_BAL_rules_stable_bymonth = np.zeros(shape = (months_yr,len(simulation_years)))
+        h_BAL_rules_total_bymonth = np.zeros(shape = (months_yr,len(simulation_years),int(np.max(days_year)),hrs_day))
+        Q_out_net_BAL_rules_stable_bymonth = np.full([months_yr,len(simulation_years)], np.nan)
+        Q_out_net_BAL_rules_total_bymonth = np.full([months_yr,len(simulation_years),int(np.max(days_year)),hrs_day], np.nan)
+        h_STOR_rules_stable_bymonth = np.zeros(shape = (months_yr,len(simulation_years)))
+        h_STOR_rules_total_bymonth = np.zeros(shape = (months_yr,len(simulation_years),int(np.max(days_year)),hrs_day))
+        Q_out_net_STOR_rules_stable_bymonth = np.full([months_yr,len(simulation_years)], np.nan)
+        Q_out_net_STOR_rules_total_bymonth = np.full([months_yr,len(simulation_years),int(np.max(days_year)),hrs_day], np.nan)
         
-        for m in range(months_yr):
+        
+        # [loop] across all simulation years to calculate release for each day, hour, month and year
+        for y in range(len(simulation_years)):
             
-            # [arrange] hourly head and outflow values for each month
-            temp_head_BAL_bymonth = h_BAL_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP]
-            temp_Q_BAL_bymonth = Q_BAL_out_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP] - Q_in_RoR_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP] - Q_BAL_spill_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP]
-            temp_Q_BAL_bymonth[temp_Q_BAL_bymonth < 0] = np.nan
+            # [loop] across all months in each year
             
-            # [arrange] according to specific hours of day
-            # [loop] across all hours of the day
-            for hr in range(hrs_day):
+            for m in range(months_yr):
                 
-                # [find] head during specific hours
-                temp_head_bymonth_hr = temp_head_BAL_bymonth[hr::hrs_day]
-                
-                # [find] outflow during specific hours
-                temp_Q_bymonth_hr = temp_Q_BAL_bymonth[hr::hrs_day]
-                
-                # [loop] across all days of the month to find rules for flexible outflow
-                for day in range(int(days_year[m,y])):
-                    
-                    # [arrange] head and outflow for each hour, day, month, year
-                    h_BAL_rules_total_bymonth[m,y,day,hr] = temp_head_bymonth_hr[day]
-                    Q_out_net_BAL_rules_total_bymonth[m,y,day,hr] = temp_Q_bymonth_hr[day]
-            
-            # [repeat] in case STOR scenario activated
-            if STOR_break[plot_HPP] == 0:
-
                 # [arrange] hourly head and outflow values for each month
-                temp_head_STOR_bymonth = h_STOR_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP]
-                temp_Q_STOR_bymonth = Q_STOR_stable_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP] + Q_STOR_flexible_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP]
-                #temp_Q_STOR_bymonth = Q_STOR_out_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP] - Q_in_RoR_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP] - Q_STOR_spill_hourly_upper[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP]
-                temp_Q_STOR_bymonth[temp_Q_STOR_bymonth < 0] = np.nan
+                temp_head_BAL_bymonth = h_BAL_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP]
+                temp_Q_BAL_bymonth = Q_BAL_out_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP] - Q_in_RoR_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP] - Q_BAL_spill_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP]
+                temp_Q_BAL_bymonth[temp_Q_BAL_bymonth < 0] = np.nan
                 
                 # [arrange] according to specific hours of day
                 # [loop] across all hours of the day
                 for hr in range(hrs_day):
                     
                     # [find] head during specific hours
-                    temp_head_bymonth_hr = temp_head_STOR_bymonth[hr::hrs_day]
+                    temp_head_bymonth_hr = temp_head_BAL_bymonth[hr::hrs_day]
                     
                     # [find] outflow during specific hours
-                    temp_Q_bymonth_hr = temp_Q_STOR_bymonth[hr::hrs_day]
+                    temp_Q_bymonth_hr = temp_Q_BAL_bymonth[hr::hrs_day]
                     
                     # [loop] across all days of the month to find rules for flexible outflow
                     for day in range(int(days_year[m,y])):
                         
                         # [arrange] head and outflow for each hour, day, month, year
-                        h_STOR_rules_total_bymonth[m,y,day,hr] = temp_head_bymonth_hr[day]
-                        Q_out_net_STOR_rules_total_bymonth[m,y,day,hr] = temp_Q_bymonth_hr[day]
+                        h_BAL_rules_total_bymonth[m,y,day,hr] = temp_head_bymonth_hr[day]
+                        Q_out_net_BAL_rules_total_bymonth[m,y,day,hr] = temp_Q_bymonth_hr[day]
                 
+                # [repeat] in case STOR scenario activated
+                if STOR_break[plot_HPP] == 0:
+    
+                    # [arrange] hourly head and outflow values for each month
+                    temp_head_STOR_bymonth = h_STOR_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP]
+                    temp_Q_STOR_bymonth = Q_STOR_stable_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP] + Q_STOR_flexible_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP]
+                    #temp_Q_STOR_bymonth = Q_STOR_out_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP] - Q_in_RoR_hourly[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP] - Q_STOR_spill_hourly_upper[int(positions[m,y]):int(positions[m+1,y]),y,plot_HPP]
+                    temp_Q_STOR_bymonth[temp_Q_STOR_bymonth < 0] = np.nan
+                    
+                    # [arrange] according to specific hours of day
+                    # [loop] across all hours of the day
+                    for hr in range(hrs_day):
+                        
+                        # [find] head during specific hours
+                        temp_head_bymonth_hr = temp_head_STOR_bymonth[hr::hrs_day]
+                        
+                        # [find] outflow during specific hours
+                        temp_Q_bymonth_hr = temp_Q_STOR_bymonth[hr::hrs_day]
+                        
+                        # [loop] across all days of the month to find rules for flexible outflow
+                        for day in range(int(days_year[m,y])):
+                            
+                            # [arrange] head and outflow for each hour, day, month, year
+                            h_STOR_rules_total_bymonth[m,y,day,hr] = temp_head_bymonth_hr[day]
+                            Q_out_net_STOR_rules_total_bymonth[m,y,day,hr] = temp_Q_bymonth_hr[day]
+                    
             
     # [figure] approximate release rules for selected months and hours of day (Fig. 2b main paper)
     if Figure7_on == 1:
@@ -704,41 +711,44 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
             print('> Saving Figure 7b')
     
     
-    # [calculate] capacity of each turbine (MW)
-    P_unit = P_r_turb/no_turbines
-    
-    # [calculate] total hydropower generation (MW) per HPP
-    P_CONV_hydro_total = P_CONV_hydro_stable_hourly + P_CONV_hydro_RoR_hourly
-    P_BAL_hydro_total = P_BAL_hydro_stable_hourly + P_BAL_hydro_flexible_hourly + P_BAL_hydro_RoR_hourly
-    P_STOR_hydro_total = P_STOR_hydro_stable_hourly + P_STOR_hydro_flexible_hourly
-    
-    # [preallocate] number of turbines in use
-    no_turbines_used_CONV = np.full([int(np.max(sum(days_year)))*hrs_day*len(simulation_years)], np.nan)
-    no_turbines_used_BAL = np.full([int(np.max(sum(days_year)))*hrs_day*len(simulation_years)], np.nan)
-    no_turbines_used_STOR = np.full([int(np.max(sum(days_year)))*hrs_day*len(simulation_years)], np.nan)
-    
-    # [calculate] number of turbines in use for each time step by HPP
-    # [loop] across the number of turbines
-    for n in range(int(no_turbines[plot_HPP])):
+    # [calculate] turbine use statistics
+    if Figure8_on == 1:
         
-        # [calculate] index counting backwards from all, all-but-one, all-but two turbines, &c.
-        m = int(no_turbines[plot_HPP]) - n
+        # [calculate] capacity of each turbine (MW)
+        P_unit = P_r_turb/no_turbines
         
-        # [calculate] instances with all, all-but-one, all-but-two turbines active, &c.
-        no_turbines_used_CONV[P_CONV_hydro_total[:,:,plot_HPP].ravel() <= m*P_unit[plot_HPP]] = m
-        no_turbines_used_BAL[P_BAL_hydro_total[:,:,plot_HPP].ravel() <= m*P_unit[plot_HPP]] = m
+        # [calculate] total hydropower generation (MW) per HPP
+        P_CONV_hydro_total = P_CONV_hydro_stable_hourly + P_CONV_hydro_RoR_hourly
+        P_BAL_hydro_total = P_BAL_hydro_stable_hourly + P_BAL_hydro_flexible_hourly + P_BAL_hydro_RoR_hourly
+        P_STOR_hydro_total = P_STOR_hydro_stable_hourly + P_STOR_hydro_flexible_hourly
+        
+        # [preallocate] number of turbines in use
+        no_turbines_used_CONV = np.full([int(np.max(sum(days_year)))*hrs_day*len(simulation_years)], np.nan)
+        no_turbines_used_BAL = np.full([int(np.max(sum(days_year)))*hrs_day*len(simulation_years)], np.nan)
+        no_turbines_used_STOR = np.full([int(np.max(sum(days_year)))*hrs_day*len(simulation_years)], np.nan)
+        
+        # [calculate] number of turbines in use for each time step by HPP
+        # [loop] across the number of turbines
+        for n in range(int(no_turbines[plot_HPP])):
+            
+            # [calculate] index counting backwards from all, all-but-one, all-but two turbines, &c.
+            m = int(no_turbines[plot_HPP]) - n
+            
+            # [calculate] instances with all, all-but-one, all-but-two turbines active, &c.
+            no_turbines_used_CONV[P_CONV_hydro_total[:,:,plot_HPP].ravel() <= m*P_unit[plot_HPP]] = m
+            no_turbines_used_BAL[P_BAL_hydro_total[:,:,plot_HPP].ravel() <= m*P_unit[plot_HPP]] = m
+            if STOR_break[plot_HPP] == 0:
+                no_turbines_used_STOR[P_STOR_hydro_total[:,:,plot_HPP].ravel() <= m*P_unit[plot_HPP]] = m
+        
+        # [create] histogram of turbine use for selected HPP
+        no_turbines_used_pdf_CONV = np.histogram(no_turbines_used_CONV, bins = np.array(range(1,int(no_turbines[plot_HPP]) + 2)))
+        no_turbines_used_pdf_CONV = (no_turbines_used_pdf_CONV[0])/np.sum(no_turbines_used_pdf_CONV[0])
+        no_turbines_used_pdf_BAL = np.histogram(no_turbines_used_BAL, bins = np.array(range(1,int(no_turbines[plot_HPP]) + 2)))
+        no_turbines_used_pdf_BAL = (no_turbines_used_pdf_BAL[0])/np.sum(no_turbines_used_pdf_BAL[0])
         if STOR_break[plot_HPP] == 0:
-            no_turbines_used_STOR[P_STOR_hydro_total[:,:,plot_HPP].ravel() <= m*P_unit[plot_HPP]] = m
-    
-    # [create] histogram of turbine use for selected HPP
-    no_turbines_used_pdf_CONV = np.histogram(no_turbines_used_CONV, bins = np.array(range(1,int(no_turbines[plot_HPP]) + 2)))
-    no_turbines_used_pdf_CONV = (no_turbines_used_pdf_CONV[0])/np.sum(no_turbines_used_pdf_CONV[0])
-    no_turbines_used_pdf_BAL = np.histogram(no_turbines_used_BAL, bins = np.array(range(1,int(no_turbines[plot_HPP]) + 2)))
-    no_turbines_used_pdf_BAL = (no_turbines_used_pdf_BAL[0])/np.sum(no_turbines_used_pdf_BAL[0])
-    if STOR_break[plot_HPP] == 0:
-        no_turbines_used_pdf_STOR = np.histogram(no_turbines_used_STOR, bins = np.array(range(1,int(no_turbines[plot_HPP]) + 2)))
-        no_turbines_used_pdf_STOR = (no_turbines_used_pdf_STOR[0])/np.sum(no_turbines_used_pdf_STOR[0])
-    
+            no_turbines_used_pdf_STOR = np.histogram(no_turbines_used_STOR, bins = np.array(range(1,int(no_turbines[plot_HPP]) + 2)))
+            no_turbines_used_pdf_STOR = (no_turbines_used_pdf_STOR[0])/np.sum(no_turbines_used_pdf_STOR[0])
+        
     # [figure] histogram of turbine use for selected HPP
     if Figure8_on == 1:
         fig = plt.figure()
@@ -759,7 +769,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
         print('> Saving Figure 8')
     
     
-    # [figure] histogram of flexibility regime by month in BAL regime
+    # [figure] histogram of flexibility regime by month
     if Figure9_on == 1:
         fig = plt.figure()
         hist_maxed_out_monthly_BAL = [np.count_nonzero(cat_maxed_out_BAL_monthly[:,:,plot_HPP] == 0), np.count_nonzero(cat_maxed_out_BAL_monthly[:,:,plot_HPP] == 1.5), np.count_nonzero(cat_maxed_out_BAL_monthly[:,:,plot_HPP] == 0.5), np.count_nonzero(cat_maxed_out_BAL_monthly[:,:,plot_HPP] == 2), np.count_nonzero(cat_maxed_out_BAL_monthly[:,:,plot_HPP] == 1), np.count_nonzero(cat_maxed_out_BAL_monthly[:,:,plot_HPP] == -1)]
@@ -771,13 +781,15 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
             hist_maxed_out_monthly_STOR = hist_maxed_out_monthly_STOR/np.sum(hist_maxed_out_monthly_STOR)
             plt.bar(np.array(range(len(hist_maxed_out_monthly_STOR))), hist_maxed_out_monthly_STOR, label = 'STOR', width = 0.6, color = colour_STOR)
             plt.legend(loc = 'center left', bbox_to_anchor = (1, 0.5))
-        labels_maxed_out = ['Flexibility', 'Flexibility \n+ pumping', 'Periodically \nsaturated', 'Periodically \nsaturated \n + pumping', 'Fully \nsaturated', 'Shutdown']
+        labels_maxed_out = ['Full \nflexibility', 'Full \nflexibility \n+ pumping', 'Flexibility \nbut periodic \nsaturation', 'Flexibility \n+ pumping \nbut periodic \nsaturation ', 'Fully \nsaturated', 'Shutdown']
         plt.xticks(np.array(range(len(hist_maxed_out_monthly_BAL))), labels_maxed_out, fontsize = 8)
         plt.ylabel('Fraction of months')
         plt.title('Operational regime - by-month categorisation')
         plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig9.png', dpi = 300, bbox_inches = 'tight')
         print('> Saving Figure 9')
         
+
+# %% Tables
         
 # [output] tables with time series for calibration run
 if tables_on == 1 and HPP_category[plot_HPP] != 'RoR':
