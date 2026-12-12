@@ -21,7 +21,7 @@ import pandas as pd
 # %% Prepare run setup
 
 # [prompt] name of run
-run_name = input("Enter name of current run: ")
+run_name = input('Enter name of current run: ')
 run_date = str(datetime.datetime.today()).split()[0].replace('-','')
 run_identifier = run_date + '_' + run_name
 

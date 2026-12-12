@@ -360,11 +360,6 @@ fraction_overflow_CONV = np.zeros(shape = HPP_number)
 fraction_overflow_BAL = np.zeros(shape = HPP_number)
 fraction_overflow_STOR = np.zeros(shape = HPP_number)
 
-# [preallocate] Guaranteed power (MW) per hydropower plant
-P_CONV_total_guaranteed = np.full(HPP_number,np.nan)
-P_BAL_total_guaranteed = np.full(HPP_number,np.nan)
-P_STOR_total_guaranteed = np.full(HPP_number,np.nan)
-
 # [preallocate] Mask for non-operational years that are nevertheless chosen as part of calibration period
 mask_operation = np.full([int(np.max(positions)), len(simulation_years), HPP_number], np.nan)
 
@@ -2688,16 +2683,6 @@ with warnings.catch_warnings():
                 E_solar_STOR_yearly[y,HPP] = np.nansum(P_STOR_solar_hourly[hrs_year,y,HPP])
                 E_wind_STOR_yearly[y,HPP] = np.nansum(P_STOR_wind_hourly[hrs_year,y,HPP])
                 
-            
-        # [calculate] statistics of power generation under user-defined p_exceedance criterion (MW)
-        P_CONV_total_guaranteed[HPP] = np.nanpercentile(P_CONV_hydro_stable_hourly[:,:,HPP] + P_CONV_hydro_RoR_hourly[:,:,HPP], 100 - p_exceedance)
-        
-        # [check] if user selected calibration run only, not needed to calculate BAL/STOR parameters
-        if calibration_only == 0:
-            P_BAL_total_guaranteed[HPP] = np.nanpercentile(P_BAL_hydro_stable_hourly[:,:,HPP] + P_BAL_hydro_flexible_hourly[:,:,HPP] + P_BAL_hydro_RoR_hourly[:,:,HPP] + P_BAL_solar_hourly[:,:,HPP] + P_BAL_wind_hourly[:,:,HPP], 100 - p_exceedance)
-            if STOR_break[HPP] == 0 and option_storage == 1:
-                P_STOR_total_guaranteed[HPP] = np.nanpercentile(P_STOR_hydro_stable_hourly[:,:,HPP] + P_STOR_hydro_flexible_hourly[:,:,HPP] + P_STOR_solar_hourly[:,:,HPP] + P_STOR_wind_hourly[:,:,HPP], 100 - p_exceedance)
-        
 
 # [display] signal simulation end
 print('')

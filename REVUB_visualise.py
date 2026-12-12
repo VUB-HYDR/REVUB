@@ -48,13 +48,13 @@ def load_workspace(folder):
         return
       
     for filename in os.listdir(folder):
-        if filename.endswith(".pkl"):
+        if filename.endswith('.pkl'):
           # [recover] the original variable name
           var_name = os.path.splitext(filename)[0]
           filepath = os.path.join(folder, filename)
         
           try:
-            with open(filepath, "rb") as f:
+            with open(filepath, 'rb') as f:
               globals()[var_name] = pickle.load(f)
           except (pickle.UnpicklingError, EOFError, AttributeError, ImportError):
             continue

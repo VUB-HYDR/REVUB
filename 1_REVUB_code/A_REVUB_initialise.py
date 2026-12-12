@@ -154,9 +154,6 @@ rho = parameters_general_values[np.where(parameters_general_list == 'rho', True,
 # [constant] gravitational acceleration (m/s^2) (introduced in eq. S8)
 g = parameters_general_values[np.where(parameters_general_list == 'g', True, False)][0].astype(float)
 
-# [set by user] percentile value used to calculate exceedance probability of delivered power
-p_exceedance = parameters_general_values[np.where(parameters_general_list == 'p_exceedance', True, False)][0].astype(float)
-
 # [set by user] percentile value used to define saturation point of hydroturbine capacity
 k_turb_saturation = parameters_general_values[np.where(parameters_general_list == 'k_turb_saturation', True, False)][0].astype(float)
 

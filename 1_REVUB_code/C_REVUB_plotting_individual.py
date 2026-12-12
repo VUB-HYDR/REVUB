@@ -82,7 +82,7 @@ print(HPP_name[plot_HPP])
 
 # %% Figure 1
 
-# [figure] (cf. Fig. S7)
+# [figure]
 if Figure1_on == 1:
     # [plot] reservoir bathymetric relationship: head-volume
     fig, (ax1, ax2, ax3) = plt.subplots(1,3)
@@ -117,7 +117,6 @@ if Figure1_on == 1:
     plt.tight_layout()
     plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig1.png', dpi = 300)
     print('> Saving Figure 1')
-    plt.show
    
 
 # %% Figure 2
@@ -126,7 +125,7 @@ if Figure1_on == 1:
 if Figure2_on == 1:
     fft_rep = 1
     
-    # [calculate] take Fourier transform of CONV head time series (cf. Fig. S6b)
+    # [calculate] take Fourier transform of CONV head time series
     fft_temp_CONV = np.transpose(np.matlib.repmat(h_CONV_series_hourly[:,plot_HPP],fft_rep,1))
     fft_CONV = np.fft.fft(fft_temp_CONV[np.isfinite(fft_temp_CONV)], axis = 0)
     L_fft_CONV = len(fft_CONV)
@@ -141,7 +140,7 @@ if Figure2_on == 1:
     fft_CONV_freq = (1/secs_hr)*np.array(range(int(L_fft_CONV/2) + 1))/L_fft_CONV
     
     if calibration_only == 0:
-        # [calculate] take Fourier transform of BAL head time series (cf. Fig. S6b)
+        # [calculate] take Fourier transform of BAL head time series
         fft_temp_BAL = np.transpose(np.matlib.repmat(h_BAL_series_hourly[:,plot_HPP],fft_rep,1))
         fft_BAL = np.fft.fft(fft_temp_BAL[np.isfinite(fft_temp_BAL)], axis = 0)
         L_fft_BAL = len(fft_BAL)
@@ -156,7 +155,7 @@ if Figure2_on == 1:
         fft_BAL_freq = (1/secs_hr)*np.array(range(int(L_fft_BAL/2) + 1))/L_fft_BAL
         
         if STOR_break[plot_HPP] == 0 and option_storage == 1:
-            # [calculate] take Fourier transform of STOR head time series (cf. Fig. S6b)
+            # [calculate] take Fourier transform of STOR head time series
             fft_temp_STOR = np.transpose(np.matlib.repmat(h_STOR_series_hourly[:,plot_HPP],fft_rep,1))
             fft_STOR = np.fft.fft(fft_temp_STOR[np.isfinite(fft_temp_STOR)], axis = 0)
             L_fft_STOR = len(fft_STOR)
@@ -171,7 +170,7 @@ if Figure2_on == 1:
             fft_STOR_freq = (1/secs_hr)*np.array(range(int(L_fft_STOR/2) + 1))/L_fft_STOR
 
 
-# [figure] (cf. Fig. S6)
+# [figure]
 if Figure2_on == 1:
     
     print('> Saving Figure 2')
@@ -181,7 +180,7 @@ if Figure2_on == 1:
     ax2 = plt.subplot(223)
     ax3 = plt.subplot(122)
     
-    # [plot] hydraulic head time series (Fig. S6a)
+    # [plot] hydraulic head time series
     ax1.plot(h_CONV_series_hourly[:,plot_HPP], color = colour_CONV)
     if calibration_only == 0:
         ax1.plot(h_BAL_series_hourly[:,plot_HPP], color = colour_BAL)
@@ -204,7 +203,7 @@ if Figure2_on == 1:
     ax1.set_title('time series of hydraulic head')
     plt.setp(ax1.get_xticklabels(), rotation = 90, horizontalalignment = 'right', fontsize = 'x-small')
     
-    # [plot] hydraulic head frequency response (Fig. S6b)
+    # [plot] hydraulic head frequency response
     ax2.loglog(fft_CONV_freq*hrs_day*secs_hr, fft_CONV_amp, color = colour_CONV)
     if calibration_only == 0:
         ax2.loglog(fft_BAL_freq*hrs_day*secs_hr, fft_BAL_amp, color = colour_BAL)
@@ -223,7 +222,7 @@ if Figure2_on == 1:
     ax2.set_ylabel('Signal strength')
     ax2.set_title('frequency spectrum of hydraulic head', fontsize = 'small')
     
-    # [plot] median + IQ range inflow vs. outflow (Fig. S6c)
+    # [plot] median + IQ range inflow vs. outflow
     ax3.fill_between(np.array(range(months_yr)), np.nanpercentile(Q_in_nat_monthly[:,:,plot_HPP], 25, axis = 1), np.nanpercentile(Q_in_nat_monthly[:,:,plot_HPP], 75, axis = 1), facecolor = colour_nat)
     ax3.fill_between(np.array(range(months_yr)), np.nanpercentile(Q_CONV_out_monthly[:,:,plot_HPP],25, axis = 1), np.nanpercentile(Q_CONV_out_monthly[:,:,plot_HPP],75, axis = 1), facecolor = colour_CONV)
     if calibration_only == 0:
@@ -247,7 +246,6 @@ if Figure2_on == 1:
     
     plt.tight_layout()
     plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig2.png', dpi = 300)
-    plt.show
 
 
 # %% Figure 3
@@ -311,7 +309,6 @@ if Figure3_on == 1:
     
     plt.tight_layout()
     plt.savefig(path_results + '\\' + HPP_name[plot_HPP] + '_Fig3.png', dpi = 300)
-    plt.show
 
 
 # %% Figures 4-9
@@ -362,7 +359,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
     days_bymonth_byyear_axis = numpy.append(days_bymonth_byyear_axis, 'NextYear')
     days_bymonth_byyear_axis = list(filter(None, days_bymonth_byyear_axis))
     
-    # [figure] (cf. Fig. S4a, S9a)
+    # [figure]
     if Figure4_on == 1:
         if year_start + plot_year < year_operation_start[plot_HPP] or year_start + plot_year > year_operation_end[plot_HPP]:
             print('> No Figure 4: selected plot_year falls outside of operation period')
@@ -382,7 +379,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
             print('> Saving Figure 4')
     
     
-    # [figure] (cf. Fig. S4b, S9b)
+    # [figure]
     if Figure5_on == 1:
         # [plot] power mix by year
         fig = plt.figure()
@@ -403,7 +400,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
         print('> Saving Figure 5')
     
     
-    # [figure] (cf. Fig. 2 main paper, Fig. S5)
+    # [figure]
     if Figure6_on == 1:
         if year_start + plot_year < year_operation_start[plot_HPP] or year_start + plot_year > year_operation_end[plot_HPP]:
             print('> No Figure 6: selected plot_year falls outside of operation period')
@@ -428,7 +425,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
     # [check] if STOR scenario available
     if STOR_break[plot_HPP] == 0 and option_storage == 1:
         
-        # [figure] (cf. Fig. S4a, S9a)
+        # [figure]
         if Figure4_on == 1:
             if year_start + plot_year < year_operation_start[plot_HPP] or year_start + plot_year > year_operation_end[plot_HPP]:
                 print('> No Figure 4b: selected plot_year falls outside of operation period')
@@ -448,7 +445,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
                 print('> Saving Figure 4b')
         
         
-        # [figure] (cf. Fig. S4b, S9b)
+        # [figure]
         if Figure5_on == 1:
             # [plot] power mix by year
             fig = plt.figure()
@@ -469,7 +466,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
             print('> Saving Figure 5b')
         
         
-        # [figure] (cf. Fig. 2 main paper, Fig. S5)
+        # [figure]
         if Figure6_on == 1:
             if year_start + plot_year < year_operation_start[plot_HPP] or year_start + plot_year > year_operation_end[plot_HPP]:
                 print('> No Figure 6b: selected plot_year falls outside of operation period')
@@ -561,7 +558,7 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
                             Q_out_net_STOR_rules_total_bymonth[m,y,day,hr] = temp_Q_bymonth_hr[day]
                     
             
-    # [figure] approximate release rules for selected months and hours of day (Fig. 2b main paper)
+    # [figure] approximate release rules for selected months and hours of day
     if Figure7_on == 1:
         fig = plt.figure()
         
@@ -753,13 +750,13 @@ if d_min[plot_HPP] != 1 and calibration_only == 0:
     if Figure8_on == 1:
         fig = plt.figure()
         if HPP_category[plot_HPP] != 'RoR':
-            plt.bar(np.array(range(int(no_turbines[plot_HPP]))),no_turbines_used_pdf_CONV, label = 'CONV', width = 0.8, color = colour_CONV)
-            plt.bar(np.array(range(int(no_turbines[plot_HPP]))),no_turbines_used_pdf_BAL, label = 'BAL', width = 0.6, color = colour_BAL)
+            plt.bar(np.array(range(int(no_turbines[plot_HPP]))), no_turbines_used_pdf_CONV, label = 'CONV', width = 0.8, color = colour_CONV)
+            plt.bar(np.array(range(int(no_turbines[plot_HPP]))), no_turbines_used_pdf_BAL, label = 'BAL', width = 0.6, color = colour_BAL)
             plt.legend(loc = 'center left', bbox_to_anchor = (1, 0.5))
         if HPP_category[plot_HPP] == 'RoR':
-            plt.bar(np.array(range(int(no_turbines[plot_HPP]))),no_turbines_used_pdf_BAL, width = 0.6, color = colour_CONV)
+            plt.bar(np.array(range(int(no_turbines[plot_HPP]))), no_turbines_used_pdf_BAL, width = 0.6, color = colour_CONV)
         if STOR_break[plot_HPP] == 0:
-            plt.bar(np.array(range(int(no_turbines[plot_HPP]))),no_turbines_used_pdf_STOR, label = 'STOR', width = 0.4, color = colour_STOR)
+            plt.bar(np.array(range(int(no_turbines[plot_HPP]))), no_turbines_used_pdf_STOR, label = 'STOR', width = 0.4, color = colour_STOR)
             plt.legend(loc = 'center left', bbox_to_anchor = (1, 0.5))
         plt.xticks(np.array(range(int(no_turbines[plot_HPP]))), np.array(range(int(no_turbines[plot_HPP]))) + 1)
         plt.xlabel('Number of active turbines')
