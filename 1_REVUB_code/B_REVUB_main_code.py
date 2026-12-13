@@ -471,6 +471,42 @@ def turbine_efficiency(Q, flowrate_curve, eta_curve, Nturb, Qmax, minload):
 turbine_efficiency_vectorised = np.vectorize(turbine_efficiency, excluded = [1, 2, 3, 4, 5])
 
 
+# [function] to delay hydrograph for downstream plants according to Tatum method
+def delay_hydrograph(array):
+    
+    # [determine] output array length
+    no_hours = np.size(array, axis = 0)
+    no_years = np.size(array, axis = 1)
+    
+    # [preallocate]
+    array_delayed = np.full([no_hours, no_years], np.nan)
+    
+    # [loop] over hours and years
+    for n in range(no_hours):
+        for y in range(no_years):
+            
+            # [take] 2-hour moving average within one year-column
+            if n > 0:
+                array_delayed[n,y] = (array[n,y] + array[n-1,y])/2
+            
+            # [take] 2-hour moving average across two year-columns
+            if n == 0 and y > 0:
+                
+                # [keep] NaNs as NaNs
+                if np.isnan(array[n,y]):
+                    continue
+                # [calculate] moving average across first from column Y & last from column Y-1
+                else:
+                    last_valid = array[~np.isnan(array[:,y-1]), y-1][-1]
+                    array_delayed[n,y] = (array[n,y] + last_valid)/2
+                    
+            # [set] first hour not delayed (artificially)
+            if n == 0 and y == 0:
+                array_delayed[n,y] = array[n,y]
+           
+    return array_delayed
+
+
 # [function] to save workspace
 def save_workspace(folder):
     
@@ -649,19 +685,47 @@ for HPP in range(HPP_number):
     
     # [adapt] parameters for upstream cascade reservoir serving downstream plant
     if force_cascade_outflow[HPP] == 1:
+        
         print('> Simulating', HPP_name[HPP], 'as upstream cascade plant')
         HPP_downstream = int(np.where(HPP_cascade_upstream == HPP_name[HPP])[0].item())
+        
         # [force] upstream plant to provide necessary outflow for operation of downstream plant
         print('> Using reservoir curve of', HPP_name[HPP_downstream], 'for calibration of', HPP_name[HPP])
         print('> Changed f_reg to', np.min([np.around(f_reg[HPP], 2), 1]))
         
+        
     # [adapt] parameters for downstream cascade plant receiving upstream outflow
     if force_cascade_inflow[HPP] == 1:
+        
         print('> Simulating', HPP_name[HPP], 'as downstream cascade plant')
         HPP_upstream = int(np.where(HPP_cascade_downstream == HPP_name[HPP])[0].item())
+        
         # [force] downstream plant to turbine outflow from upstream plant
         print('> Using outflow of', HPP_name[HPP_upstream], 'as inflow of', HPP_name[HPP])
-        Q_in_nat_hourly[:,:,HPP] = Q_CONV_out_hourly[:,:,HPP_upstream] + Q_in_nat_lateral_hourly[:,:,HPP]
+        print('> Producing downstream hydrograph...')
+        
+        # [check] if calibrating only, simply use uncorrected inflow
+        if calibration_only == 1:
+            temp_hydrograph = Q_CONV_out_hourly[:,:,HPP_upstream]
+            
+        # [check] if in dispatch mode, correct hydrograph based on travel time
+        if calibration_only == 0:
+            if use_STOR_downstream[HPP] == 0:
+                temp_hydrograph = Q_BAL_out_hourly[:,:,HPP_upstream]
+            if use_STOR_downstream[HPP] == 1:
+                if STOR_break[HPP_upstream] == 0 and option_storage == 1:
+                    temp_hydrograph = Q_STOR_out_hourly[:,:,HPP_upstream]
+                else:
+                    print('> Warning: cannot use STOR outflow from upstream - defaulting to BAL. Check use_STOR_downstream parameter.')
+                    temp_hydrograph = Q_BAL_out_hourly[:,:,HPP_upstream]
+            
+            # [calculate] successive averages of input hydrograph, repeated for 2T passes where T is the travel time
+            for k in range(2*int(np.round(travel_time_downstream[HPP]))):
+                temp_hydrograph = delay_hydrograph(temp_hydrograph)
+        
+        Q_in_nat_hourly[:,:,HPP] = temp_hydrograph + Q_in_nat_lateral_hourly[:,:,HPP]
+        print('> Downstream hydrograph prepared')
+        
     
     # [run] simplified solution for run-of-river plants
     if HPP_category[HPP] == 'RoR':
@@ -684,6 +748,7 @@ for HPP in range(HPP_number):
         mask_operation[:, year_operation_start[HPP] - year_start : year_operation_end[HPP] - year_start + 1,HPP] = 1
         STOR_break[HPP] = 1
         continue
+    
     
     ###############################################################
     ############----------- CONV simulation -----------############

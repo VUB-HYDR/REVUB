@@ -28,7 +28,7 @@ print('')
 
 # [check] whether simulation results available
 if calibration_only == 1:
-    print('Error: No dispatch simulation results available; disable calibration-only mode by setting calibration_only = 0')
+    print('Error for system-level results: No dispatch simulation results available; disable calibration-only mode by setting calibration_only = 0')
     raise SystemExit
 
 # [load] plotting parameters
