@@ -19,7 +19,6 @@ import os
 import pickle
 import shutil
 import types
-from openpyxl import load_workbook
 import time
 time_start = time.time()
 
@@ -970,6 +969,10 @@ for HPP in range(HPP_number):
     if calibration_only == 1:
         print('> Calibration done; check outcomes and re-run with calibration_only = 0 for full run')
     
+    # [pre-set] dummy variable to not repeat redundant warnings inside each optimisation loop
+    temp_warning_BAL = 0
+    temp_warning_STOR = 0
+    
     # [check] if user selected full run, script continues simulation
     if calibration_only == 0:
     
@@ -1288,14 +1291,22 @@ for HPP in range(HPP_number):
                     # [use] calibration series for volume: from CONV as default
                     if force_cascade_outflow[HPP] == 0:
                         temp_volume_upper_CONV_series_calib = V_CONV_hourly[:, year_calibration_start[HPP] - year_start : year_calibration_end[HPP] - year_start + 1, HPP]
-                        temp_volume_upper_CONV_series_calib = (np.transpose(temp_volume_upper_CONV_series_calib)).ravel()
-                        temp_volume_upper_CONV_series_calib = temp_volume_upper_CONV_series_calib[np.isfinite(temp_volume_upper_CONV_series_calib)]
-                    # [use] calibration series for volume: from downstream BAL in cascade case
+                    # [use] calibration series for volume: from downstream BAL/STOR in cascade case
                     if force_cascade_outflow[HPP] == 1:
-                        temp_volume_upper_CONV_series_calib = f_cascade_upstream[HPP_downstream]*V_BAL_hourly[:, year_calibration_start[HPP] - year_start : year_calibration_end[HPP] - year_start + 1, HPP_downstream]
-                        temp_volume_upper_CONV_series_calib = (np.transpose(temp_volume_upper_CONV_series_calib)).ravel()
-                        temp_volume_upper_CONV_series_calib = temp_volume_upper_CONV_series_calib[np.isfinite(temp_volume_upper_CONV_series_calib)]
-                            
+                        if use_STOR_upstream[HPP] == 0:
+                            temp_volume_upper_CONV_series_calib = f_cascade_upstream[HPP_downstream]*V_BAL_hourly[:, year_calibration_start[HPP] - year_start : year_calibration_end[HPP] - year_start + 1, HPP_downstream]
+                        if use_STOR_upstream[HPP] == 1:
+                            if STOR_break[HPP_upstream] == 0 and option_storage == 1:
+                                temp_volume_upper_CONV_series_calib = f_cascade_upstream[HPP_downstream]*V_STOR_hourly_upper[:, year_calibration_start[HPP] - year_start : year_calibration_end[HPP] - year_start + 1, HPP_downstream]
+                            else:
+                                temp_volume_upper_CONV_series_calib = f_cascade_upstream[HPP_downstream]*V_BAL_hourly[:, year_calibration_start[HPP] - year_start : year_calibration_end[HPP] - year_start + 1, HPP_downstream]
+                                if temp_warning_BAL == 0:
+                                    print('> Warning: cannot use STOR configuration from downstream - defaulting to BAL. Check use_STOR_upstream parameter.')
+                                    temp_warning_BAL = 1
+                    
+                    temp_volume_upper_CONV_series_calib = (np.transpose(temp_volume_upper_CONV_series_calib)).ravel()
+                    temp_volume_upper_CONV_series_calib = temp_volume_upper_CONV_series_calib[np.isfinite(temp_volume_upper_CONV_series_calib)]
+                                
                     # [calculate] deviation between CONV and BAL reservoir dynamics within calibration period (eq. S21)
                     psi_BAL[f] = np.mean(np.abs(temp_volume_upper_BAL_series - temp_volume_upper_CONV_series_calib))/np.mean(temp_volume_upper_CONV_series_calib)
                     
@@ -1317,16 +1328,16 @@ for HPP in range(HPP_number):
                         if psi_BAL[f] - psi_BAL[f-1] > 0:
                             save_minimum_psi_BAL = psi_BAL[f-1]
                         if psi_BAL[f] > (1 + tolerance_minimum)*save_minimum_psi_BAL:
-                            print('f_BAL =', np.around(f_demand_BAL[f], int(N_refine_BAL[HPP])), '; obj =', np.around(psi_BAL[f], 3))
+                            print('f_BAL =', np.around(f_demand_BAL[f], np.max([int(N_refine_BAL[HPP]), 2])), '; obj =', np.around(psi_BAL[f], 3))
                             print('minimum identified...')
                             break
                         if np.isnan(psi_BAL[f]) and ~np.isnan(psi_BAL[f-1]):
-                            print('f_BAL =', np.around(f_demand_BAL[f], int(N_refine_BAL[HPP])), '; entered infeasible domain')
+                            print('f_BAL =', np.around(f_demand_BAL[f], np.max([int(N_refine_BAL[HPP]), 2])), '; entered infeasible domain')
                             print('minimum identified...')
                             break
                     
                     # [print] objective function
-                    print('f_BAL =', np.around(f_demand_BAL[f], int(N_refine_BAL[HPP])), '; obj =', np.around(psi_BAL[f], 3))
+                    print('f_BAL =', np.around(f_demand_BAL[f], np.max([int(N_refine_BAL[HPP]), 2])), '; obj =', np.around(psi_BAL[f], 3))
                 
                 # [identify] minimum in psi (eq. S21)
                 if np.sum(np.isnan(psi_BAL)) == len(psi_BAL) and f_demand_BAL[0] == 0:
@@ -2063,7 +2074,22 @@ for HPP in range(HPP_number):
                         temp_volume_upper_STOR_series = (np.transpose(temp_volume_upper_STOR_series)).ravel()
                         temp_volume_upper_STOR_series = temp_volume_upper_STOR_series[np.isfinite(temp_volume_upper_STOR_series)]
                         
-                        temp_volume_upper_CONV_series_calib = V_CONV_hourly[:, year_calibration_start[HPP] - year_start : year_calibration_end[HPP] - year_start + 1, HPP]
+                        # [use] calibration series for volume: from CONV as default
+                        if force_cascade_outflow[HPP] == 0:
+                            temp_volume_upper_CONV_series_calib = V_CONV_hourly[:, year_calibration_start[HPP] - year_start : year_calibration_end[HPP] - year_start + 1, HPP]
+                        # [use] calibration series for volume: from downstream BAL/STOR in cascade case
+                        if force_cascade_outflow[HPP] == 1:
+                            if use_STOR_upstream[HPP] == 0:
+                                temp_volume_upper_CONV_series_calib = f_cascade_upstream[HPP_downstream]*V_BAL_hourly[:, year_calibration_start[HPP] - year_start : year_calibration_end[HPP] - year_start + 1, HPP_downstream]
+                            if use_STOR_upstream[HPP] == 1:
+                                if STOR_break[HPP_upstream] == 0 and option_storage == 1:
+                                    temp_volume_upper_CONV_series_calib = f_cascade_upstream[HPP_downstream]*V_STOR_hourly_upper[:, year_calibration_start[HPP] - year_start : year_calibration_end[HPP] - year_start + 1, HPP_downstream]
+                                else:
+                                    temp_volume_upper_CONV_series_calib = f_cascade_upstream[HPP_downstream]*V_BAL_hourly[:, year_calibration_start[HPP] - year_start : year_calibration_end[HPP] - year_start + 1, HPP_downstream]
+                                    if temp_warning_STOR == 0:
+                                        print('> Warning: cannot use STOR configuration from downstream - defaulting to BAL. Check use_STOR_upstream parameter.')
+                                        temp_warning_STOR = 1
+                        
                         temp_volume_upper_CONV_series_calib = (np.transpose(temp_volume_upper_CONV_series_calib)).ravel()
                         temp_volume_upper_CONV_series_calib = temp_volume_upper_CONV_series_calib[np.isfinite(temp_volume_upper_CONV_series_calib)]
                                                 
@@ -2088,16 +2114,16 @@ for HPP in range(HPP_number):
                             if psi_STOR[f] - psi_STOR[f-1] > 0:
                                 save_minimum_psi_STOR = psi_STOR[f-1]
                             if psi_STOR[f] > (1 + tolerance_minimum)*save_minimum_psi_STOR:
-                                print('f_STOR =', np.around(f_demand_STOR[f], int(N_refine_STOR[HPP])), '; obj =', np.around(psi_STOR[f], 3))
+                                print('f_STOR =', np.around(f_demand_STOR[f], np.max([int(N_refine_STOR[HPP]), 2])), '; obj =', np.around(psi_STOR[f], 3))
                                 print('minimum identified...')
                                 break
                             if np.isnan(psi_STOR[f]) and ~np.isnan(psi_STOR[f-1]):
-                                print('f_STOR =', np.around(f_demand_STOR[f], int(N_refine_STOR[HPP])), '; entered infeasible domain')
+                                print('f_STOR =', np.around(f_demand_STOR[f], np.max([int(N_refine_STOR[HPP]), 2])), '; entered infeasible domain')
                                 print('minimum identified...')
                                 break
                         
                         # [print] objective function
-                        print('f_STOR =', np.around(f_demand_STOR[f], int(N_refine_STOR[HPP])), '; obj =', np.around(psi_STOR[f], 3))
+                        print('f_STOR =', np.around(f_demand_STOR[f], np.max([int(N_refine_STOR[HPP]), 2])), '; obj =', np.around(psi_STOR[f], 3))
                     
                     # [identify] minimum in psi (eq. S21)
                     if np.sum(np.isnan(psi_STOR)) == len(psi_STOR) and f_demand_STOR[0] == 0:
@@ -2766,12 +2792,6 @@ if not os.path.exists(export_path):
 
 # [save] workspace
 save_workspace(export_path)
-
-# [change] working directory
-os.chdir('..')
-
-# [load] the original control file
-wb = load_workbook(filename_parameters)
 
 # [define] the names of the sheets to copy
 sheets_to_keep = ["Paths", "Hydropower plant parameters", "General parameters"]

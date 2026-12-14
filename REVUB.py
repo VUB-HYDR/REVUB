@@ -16,6 +16,7 @@ import os
 import runpy
 import datetime
 import pandas as pd
+from openpyxl import load_workbook
 
 
 # %% Prepare run setup
@@ -35,6 +36,9 @@ filename_parameters = 'control_file.xlsx'
 parameters_path = pd.read_excel (filename_parameters, sheet_name = 'Paths', header = None)
 parameters_general = pd.read_excel (filename_parameters, sheet_name = 'General parameters', header = None)
 parameters_hydropower = pd.read_excel (filename_parameters, sheet_name = 'Hydropower plant parameters', header = None)
+
+# [load] the original control file for later shelving
+wb = load_workbook(filename_parameters)
 
 
 # %% Execute run

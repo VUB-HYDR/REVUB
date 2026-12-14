@@ -232,6 +232,10 @@ f_cascade_upstream = parameters_hydropower_values[np.where(parameters_hydropower
 travel_time_downstream = parameters_hydropower_values[np.where(parameters_hydropower_list == 'travel_time_downstream', True, False)][0]
 travel_time_downstream = [0 if x != x else x for x in travel_time_downstream]
 
+# [set by user] decide whether to use BAL or STOR configuration of downstream plant (in case the latter simulated) to dictate operation of upstream plant
+use_STOR_upstream = parameters_hydropower_values[np.where(parameters_hydropower_list == 'use_STOR_upstream', True, False)][0]
+use_STOR_upstream = [0 if x != x else x for x in use_STOR_upstream]
+
 # [set by user] decide whether to use BAL or STOR outflow of upstream plant (in case the latter simulated) as inflow to downstream plant
 use_STOR_downstream = parameters_hydropower_values[np.where(parameters_hydropower_list == 'use_STOR_downstream', True, False)][0]
 use_STOR_downstream = [0 if x != x else x for x in use_STOR_downstream]
