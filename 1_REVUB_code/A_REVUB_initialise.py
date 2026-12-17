@@ -200,16 +200,16 @@ print('> Reading static parameters')
 HPP_name = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name', True, False)][0].astype(str)
 HPP_cascade_upstream = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_cascade_upstream', True, False)][0].astype(str)
 HPP_cascade_downstream = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_cascade_downstream', True, False)][0].astype(str)
-HPP_name_data_inflow = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_inflow', True, False)][0].tolist()
-HPP_name_data_lateral_flow = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_lateral_flow', True, False)][0].tolist()
-HPP_name_data_precipitation = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_precipitation', True, False)][0].tolist()
-HPP_name_data_evaporation = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_evaporation', True, False)][0].tolist()
-HPP_name_data_outflow_prescribed = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_outflow_prescribed', True, False)][0].tolist()
-HPP_name_data_CF_solar = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_CF_solar', True, False)][0].tolist()
-HPP_name_data_CF_wind = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_CF_wind', True, False)][0].tolist()
-HPP_name_data_load = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_load', True, False)][0].tolist()
-HPP_name_data_bathymetry = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_bathymetry', True, False)][0].tolist()
-HPP_name_data_efficiency = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_efficiency', True, False)][0].tolist()
+HPP_name_data_inflow = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_inflow', True, False)][0].astype(str)
+HPP_name_data_lateral_flow = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_lateral_flow', True, False)][0].astype(str)
+HPP_name_data_precipitation = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_precipitation', True, False)][0].astype(str)
+HPP_name_data_evaporation = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_evaporation', True, False)][0].astype(str)
+HPP_name_data_outflow_prescribed = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_outflow_prescribed', True, False)][0].astype(str)
+HPP_name_data_CF_solar = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_CF_solar', True, False)][0].astype(str)
+HPP_name_data_CF_wind = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_CF_wind', True, False)][0].astype(str)
+HPP_name_data_load = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_load', True, False)][0].astype(str)
+HPP_name_data_bathymetry = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_bathymetry', True, False)][0].astype(str)
+HPP_name_data_efficiency = parameters_hydropower_values[np.where(parameters_hydropower_list == 'HPP_name_data_efficiency', True, False)][0].astype(str)
 
 # [set by user] relative capacity of solar vs. wind to be installed (cf. explanation below eq. S13)
 # e.g. c_solar_relative = 1 means only solar deployment, no wind deployment on the grid of each HPP in question.
@@ -218,7 +218,7 @@ c_wind_relative = 1 - c_solar_relative
 
 # [check] if solar and wind profiles have been added without corresponding solar/wind ratio
 for n in range(len(HPP_name)):
-    if np.isnan(c_solar_relative[n]) and (str(HPP_name_data_CF_solar[n]) != 'nan' and str(HPP_name_data_CF_wind[n]) != 'nan'):
+    if np.isnan(c_solar_relative[n]) and (HPP_name_data_CF_solar[n] != 'nan' and HPP_name_data_CF_wind[n] != 'nan'):
         print('Error: No solar/wind ratio defined; code will give error message. Please define c_solar_relative.')
         raise SystemExit
         
@@ -230,15 +230,15 @@ f_cascade_upstream = parameters_hydropower_values[np.where(parameters_hydropower
 
 # [set by user] the parameter travel_time_downstream specifies the travel time from upstream reservoir to downstream plant
 travel_time_downstream = parameters_hydropower_values[np.where(parameters_hydropower_list == 'travel_time_downstream', True, False)][0]
-travel_time_downstream = [0 if x != x else x for x in travel_time_downstream]
+travel_time_downstream = np.array([0 if x != x else x for x in travel_time_downstream])
 
 # [set by user] decide whether to use BAL or STOR configuration of downstream plant (in case the latter simulated) to dictate operation of upstream plant
 use_STOR_upstream = parameters_hydropower_values[np.where(parameters_hydropower_list == 'use_STOR_upstream', True, False)][0]
-use_STOR_upstream = [0 if x != x else x for x in use_STOR_upstream]
+use_STOR_upstream = np.array([0 if x != x else x for x in use_STOR_upstream])
 
 # [set by user] decide whether to use BAL or STOR outflow of upstream plant (in case the latter simulated) as inflow to downstream plant
 use_STOR_downstream = parameters_hydropower_values[np.where(parameters_hydropower_list == 'use_STOR_downstream', True, False)][0]
-use_STOR_downstream = [0 if x != x else x for x in use_STOR_downstream]
+use_STOR_downstream = np.array([0 if x != x else x for x in use_STOR_downstream])
 
 # [set by user] maximum head (m)
 h_max = parameters_hydropower_values[np.where(parameters_hydropower_list == 'h_max', True, False)][0]
@@ -344,34 +344,34 @@ c_VRE_corrector = np.full([HPP_number], np.nan)
 for n in range(len(HPP_name)):
     
     # [set by user] natural lateral inflow at hourly timescale (m^3/s)
-    if str(HPP_name_data_lateral_flow[n]) != 'nan':
+    if HPP_name_data_lateral_flow[n] != 'nan':
         Q_in_nat_lateral_hourly[:,:,n] = pd.read_excel (filename_inflow, sheet_name = HPP_name_data_lateral_flow[n], header = None, usecols = range(column_start - 1, column_end), nrows = int(np.max(positions)))
 
     # [set by user] natural (lateral + transversal) inflow at hourly timescale (m^3/s)
-    if str(HPP_name_data_inflow[n]) != 'nan':
+    if HPP_name_data_inflow[n] != 'nan':
         Q_in_nat_hourly[:,:,n] = pd.read_excel (filename_inflow, sheet_name = HPP_name_data_inflow[n], header = None, usecols = range(column_start - 1, column_end), nrows = int(np.max(positions))) + Q_in_nat_lateral_hourly[:,:,n]
             
     # [set by user] Precipitation flux (kg/m^2/s)
-    if str(HPP_name_data_precipitation[n]) != 'nan':
+    if HPP_name_data_precipitation[n] != 'nan':
         precipitation_flux_hourly[:,:,n] = pd.read_excel (filename_precipitation, sheet_name = HPP_name_data_precipitation[n], header = None, usecols = range(column_start - 1, column_end), nrows = int(np.max(positions)))
         
     # [set by user] Evaporation flux (kg/m^2/s)
-    if str(HPP_name_data_evaporation[n]) != 'nan':
+    if HPP_name_data_evaporation[n] != 'nan':
         evaporation_flux_hourly[:,:,n] = pd.read_excel (filename_evaporation, sheet_name = HPP_name_data_evaporation[n], header = None, usecols = range(column_start - 1, column_end), nrows = int(np.max(positions)))
     
     # [set by user] prescribed outflow (environmental/irrigation) at hourly timescale (m^3/s)
-    if str(HPP_name_data_outflow_prescribed[n]) != 'nan':
+    if HPP_name_data_outflow_prescribed[n] != 'nan':
         Q_out_stable_env_irr_hourly[:,:,n] = pd.read_excel (filename_outflow_prescribed, sheet_name = HPP_name_data_outflow_prescribed[n], header = None, usecols = range(column_start - 1, column_end), nrows = int(np.max(positions)))
     
     # [set by user] capacity factors for solar and wind power (eq. S12)
-    if str(HPP_name_data_CF_solar[n]) != 'nan' and str(HPP_name_data_CF_wind[n]) != 'nan':
+    if HPP_name_data_CF_solar[n] != 'nan' and HPP_name_data_CF_wind[n] != 'nan':
         
         CF_solar_hourly[:,:,n] = pd.read_excel (filename_CF_solar, sheet_name = HPP_name_data_CF_solar[n], header = None, usecols = range(column_start - 1, column_end), nrows = int(np.max(positions)))
         CF_wind_hourly[:,:,n] = pd.read_excel (filename_CF_wind, sheet_name = HPP_name_data_CF_wind[n], header = None, usecols = range(column_start - 1, column_end), nrows = int(np.max(positions)))
         c_VRE_corrector[n] = 1
         
     # [set by user] in case solar field left empty, simulate only with wind
-    elif str(HPP_name_data_CF_solar[n]) == 'nan' and str(HPP_name_data_CF_wind[n]) != 'nan':  
+    elif HPP_name_data_CF_solar[n] == 'nan' and HPP_name_data_CF_wind[n] != 'nan':  
         
         CF_solar_hourly[:,:,n] = np.ones(shape = (int(np.max(positions)), len(simulation_years)))
         CF_wind_hourly[:,:,n] = pd.read_excel (filename_CF_wind, sheet_name = HPP_name_data_CF_wind[n], header = None, usecols = range(column_start - 1, column_end), nrows = int(np.max(positions)))
@@ -381,7 +381,7 @@ for n in range(len(HPP_name)):
         c_wind_relative[n] = 1 - c_solar_relative[n]
     
     # [set by user] in case wind field left empty, simulate only with solar
-    elif str(HPP_name_data_CF_solar[n]) != 'nan' and str(HPP_name_data_CF_wind[n]) == 'nan':  
+    elif HPP_name_data_CF_solar[n] != 'nan' and HPP_name_data_CF_wind[n] == 'nan':  
         
         CF_solar_hourly[:,:,n] = pd.read_excel (filename_CF_solar, sheet_name = HPP_name_data_CF_solar[n], header = None, usecols = range(column_start - 1, column_end), nrows = int(np.max(positions)))
         CF_wind_hourly[:,:,n] = np.ones(shape = (int(np.max(positions)), len(simulation_years)))
@@ -391,7 +391,7 @@ for n in range(len(HPP_name)):
         c_wind_relative[n] = 1 - c_solar_relative[n]
     
     # [allow] simulating hydro-only flexibility scenarios without solar and wind by setting dummy constant time series for VRE
-    elif str(HPP_name_data_CF_solar[n]) == 'nan' and str(HPP_name_data_CF_wind[n]) == 'nan':
+    elif HPP_name_data_CF_solar[n] == 'nan' and HPP_name_data_CF_wind[n] == 'nan':
         
         # [set] dummy values for VRE
         CF_solar_hourly[:,:,n] = np.ones(shape = (int(np.max(positions)), len(simulation_years)))
@@ -407,11 +407,11 @@ for n in range(len(HPP_name)):
         print('> Warning: scenario includes VRE hybridised with "' + HPP_name[n] + '", but parameter f_size undefined')
     
     # [set by user] Load curves (L_norm; see eq. S10)
-    if str(HPP_name_data_load[n]) != 'nan':
+    if HPP_name_data_load[n] != 'nan':
         L_norm[:,:,n] = pd.read_excel (filename_load, sheet_name = HPP_name_data_load[n], header = None, usecols = range(column_start - 1, column_end), nrows = int(np.max(positions)))
     else:
         # [warn] in case load curve forgotten for non-RoR plant
-        if calibration_only == 0 and str(HPP_name_data_bathymetry[n]) != 'nan':
+        if calibration_only == 0 and HPP_name_data_bathymetry[n] != 'nan':
             print('> Warning: No demand curve defined for reservoir plant ' + HPP_name[n] + ', solution impossible')
 
 
@@ -457,7 +457,7 @@ temp_length_array = np.zeros(HPP_number)
 for n in range(len(HPP_name)):
     
     # [set by user] head-area-volume curves used during simulations
-    if str(HPP_name_data_bathymetry[n]) != 'nan':
+    if HPP_name_data_bathymetry[n] != 'nan':
         temp = pd.read_excel (filename_bathymetry, sheet_name = HPP_name_data_bathymetry[n], header = None)
         temp_length_array[n] = len(temp)
     else:
@@ -475,7 +475,7 @@ for n in range(len(HPP_name)):
     
     # [set by user] head-area-volume curves used during simulations
     
-    if str(HPP_name_data_bathymetry[n]) != 'nan':
+    if HPP_name_data_bathymetry[n] != 'nan':
         temp = pd.read_excel (filename_bathymetry, sheet_name = HPP_name_data_bathymetry[n], header = None)
         
         # [extract] volume (m^3)
@@ -514,7 +514,7 @@ temp_length_array = np.zeros(HPP_number)
 for n in range(len(HPP_name)):
     
     # [set by user] efficiency curves used during simulations
-    if str(HPP_name_data_efficiency[n]) != 'nan':
+    if HPP_name_data_efficiency[n] != 'nan':
         temp = pd.read_excel (filename_efficiency, sheet_name = HPP_name_data_efficiency[n], header = None)
         temp_length_array[n] = len(temp)
     else:
@@ -531,7 +531,7 @@ for n in range(len(HPP_name)):
     
     # [set by user] efficiency curves used during simulations
     
-    if str(HPP_name_data_efficiency[n]) != 'nan':
+    if HPP_name_data_efficiency[n] != 'nan':
         temp = pd.read_excel (filename_efficiency, sheet_name = HPP_name_data_efficiency[n], header = None)
         
         # [extract] flowrate
