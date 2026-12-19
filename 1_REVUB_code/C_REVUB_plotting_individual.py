@@ -261,7 +261,7 @@ if Figure3_on == 1:
     print('> Saving Figure 3')
     
     # [plot] lake volume time series, monthly inflow vs. outflow
-    starting_volume = V_max[plot_HPP]*f_initial_frac[plot_HPP]
+    starting_volume = V_max_cumul[plot_HPP]*f_initial_frac[plot_HPP]*f_cascade_downstream[plot_HPP]
     fig, (ax1, ax2) = plt.subplots(2,1)
     ax1.plot(f_cascade_downstream[plot_HPP]*(V_CONV_series_hourly[:,plot_HPP] - V_CONV_series_hourly[np.isfinite(V_CONV_series_hourly[:, plot_HPP]),plot_HPP][0]) + starting_volume, color = colour_CONV)
     if calibration_only == 0:
